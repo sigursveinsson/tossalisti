@@ -5,7 +5,22 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 // Sniðmátið er birt á vefnum (public/postur/velkomin.html) svo hægt sé að breyta því með venjulegu deploy.
 const TEMPLATE_URL = 'https://tossalisti.is/postur/velkomin.html'
 
+// Aðeins pg_cron má ræsa fallið: x-cron-key borið saman við private.app_secrets (sama lykill og price-watch).
+async function cronOk(req: Request): Promise<boolean> {
+  const k = req.headers.get('x-cron-key') || ''
+  const srk = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
+  if (!k || !srk) return false
+  try {
+    const r = await fetch(Deno.env.get('SUPABASE_URL') + '/rest/v1/rpc/cron_key_ok', {
+      method: 'POST', headers: { apikey: srk, Authorization: 'Bearer ' + srk, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_name: 'price_watch_cron', p_key: k }),
+    })
+    return r.ok && (await r.json()) === true
+  } catch { return false }
+}
+
 Deno.serve(async (req) => {
+  if (!(await cronOk(req))) return new Response('unauthorized', { status: 401 })
   if (req.method !== 'POST') return json({ error: 'POST' }, 405)
   const SB = Deno.env.get('SUPABASE_URL'), SR = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), KEY = Deno.env.get('RESEND_API_KEY')
   const FROM = Deno.env.get('WELCOME_FROM') || Deno.env.get('NOTIFY_FROM') || 'Tossalisti <noreply@tossalisti.is>'

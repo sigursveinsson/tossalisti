@@ -1,7 +1,27 @@
-import React, { useState } from 'react'
-import { IconLink, IconShare, IconX } from '@tabler/icons-react'
+import React, { useState, useEffect } from 'react'
+import { IconLink, IconShare, IconX, IconUserMinus, IconHome } from '@tabler/icons-react'
+import { store } from '../lib/store.js'
 
-export default function ShareModal({ list, inviterName, onInviteLink, onEmail, onClose }) {
+export default function ShareModal({ list, inviterName, myId, onInviteLink, onEmail, onLeave, onChanged, onClose }) {
+  const isOwner = !list.owner || list.owner === myId
+  const [members, setMembers] = useState([])
+  const [household, setHousehold] = useState(!!list.is_household)
+  const loadMembers = () => store.getListMembers(list.id).then(setMembers).catch(() => setMembers([]))
+  useEffect(() => { loadMembers() }, [list.id])
+  const others = members.filter(m => m.user_id !== myId)
+
+  const removeMember = async (m) => {
+    if (!window.confirm('Fjarlægja ' + (m.name || 'meðlim') + ' af „' + list.name + '“? Viðkomandi hættir að sjá listann.')) return
+    try { await store.removeMember(list.id, m.user_id); await loadMembers(); onChanged && onChanged() }
+    catch (e) { setStatus(e?.message || 'Ekki tókst að fjarlægja meðliminn.') }
+  }
+  const toggleHousehold = async () => {
+    const next = !household
+    setHousehold(next)
+    try { await store.setHousehold(list.id, next); onChanged && onChanged() }
+    catch (e) { setHousehold(!next); setStatus(e?.message || 'Ekki tókst að breyta stillingunni.') }
+  }
+
   const [email, setEmail] = useState('')
   const [link, setLink] = useState('')
   const [status, setStatus] = useState('')
@@ -71,6 +91,33 @@ export default function ShareModal({ list, inviterName, onInviteLink, onEmail, o
           <button onClick={inviteEmail} disabled={busy}>{busy ? 'Sendi…' : 'Senda boð'}</button>
         </div>
         {status && <p className="signin-note" style={{ marginTop: 8 }}>{status}</p>}
+
+        {others.length > 0 && <>
+          <div className="modal-label">Á listanum</div>
+          {others.map(m => (
+            <div key={m.user_id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0' }}>
+              <span>{m.name || 'Meðlimur'}{m.user_id === list.owner ? ' (eigandi)' : ''}</span>
+              {isOwner && m.user_id !== list.owner && (
+                <button className="ghost-btn" style={{ width: 'auto', margin: 0, padding: '4px 10px' }} onClick={() => removeMember(m)} aria-label={'Fjarlægja ' + (m.name || 'meðlim')}>
+                  <IconUserMinus size={16} stroke={1.75} /> Fjarlægja
+                </button>
+              )}
+            </div>
+          ))}
+        </>}
+
+        {isOwner ? (
+          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 14, cursor: 'pointer' }}>
+            <input type="checkbox" checked={household} onChange={toggleHousehold} style={{ marginTop: 3 }} />
+            <span><b><IconHome size={15} stroke={1.75} style={{ verticalAlign: -2 }} /> Heimilislisti</b><br />
+              <small style={{ color: 'var(--muted)' }}>Kvittanir sem eru skannaðar á þennan lista sjást hjá öllum á honum, og allir geta stjórnað krökkum og verðlaunum. Hakaðu aðeins við fyrir fólk á heimilinu, ekki vini.</small></span>
+          </label>
+        ) : (
+          <>
+            <p className="signin-note" style={{ marginTop: 14 }}>{household ? 'Þetta er heimilislisti: kvittanir á honum sjást hjá öllum á listanum.' : 'Kvittanirnar þínar eru einkamál; aðrir á listanum sjá þær ekki.'}</p>
+            {onLeave && <button className="ghost-btn" onClick={() => onLeave(list)}>Fara af lista</button>}
+          </>
+        )}
       </div>
     </div>
   )

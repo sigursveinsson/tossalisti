@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient.js'
 import { IconX } from '@tabler/icons-react'
 import GoogleButton from './GoogleButton.jsx'
 import { isInAppBrowser } from '../lib/landing.js'
+import { prepareGuestMerge } from '../lib/guestMerge.js'
 
 // Gestur (nafnlaus innskráning) bætir við netfangi og lykilorði. Sami notandi, sama auðkenni — allir
 // listar, kvittanir og stig fylgja. Ef Supabase krefst staðfestingar á netfangi sendum við hlekk og
@@ -40,8 +41,10 @@ export default function SaveAccount({ onClose, onSaved, reason }) {
     if (error) {
       setBusy(false)
       const m = (error.message || '').toLowerCase()
-      setError(m.includes('already') || m.includes('registered') || m.includes('exists')
-        ? 'Þetta netfang er þegar skráð. Skráðu þig út og inn með því — athugaðu að listar gestsins fylgja ekki.'
+      const taken = m.includes('already') || m.includes('registered') || m.includes('exists')
+      if (taken) await prepareGuestMerge()
+      setError(taken
+        ? 'Þetta netfang er þegar skráð. Skráðu þig inn með því — listarnir og kvittanirnar sem þú gerðir sem gestur fylgja með.'
         : (error.message || 'Eitthvað fór úrskeiðis.'))
       return
     }

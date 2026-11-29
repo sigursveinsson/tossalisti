@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { IconScan, IconCheck, IconCamera } from '@tabler/icons-react'
 import { pageContext, visitorId, isBot } from '../lib/attribution.js'
 import { supabase } from '../lib/supabaseClient.js'
@@ -43,8 +43,49 @@ const STORES = VISITS.map(([name, vs]) => ({ name, n: vs.length, total: vs.reduc
 const MONTH_TOTAL = STORES.reduce((a, s) => a + s.total, 0)
 const RECEIPTS = STORES.reduce((a, s) => a + s.n, 0)
 
-export default function ScanLanding() {
+export default function ScanLanding({ onEnterApp }) {
   const [phase, setPhase] = useState('start') // start | reading | result
+  // „Skanna mína kvittun“ opnar myndavélina BEINT héðan (innan smellsins — símar opna ekki myndavél án smells).
+  // Myndin fer með inn í appið án endurhleðslu og er lesin strax. Áður: síðuskipti → skanni → annar hnappur.
+  const camRef = useRef(null)
+  const gotFile = useRef(false)
+  const startCam = (ev) => {
+    landingEvent(ev)
+    const el = camRef.current
+    if (!el || !onEnterApp) { goApp(true); return } // varaleið: gamla flæðið
+    landingEvent('lp_cam_open', { once: false })
+    gotFile.current = false
+    try { localStorage.setItem('tossa.lpCam', String(Date.now())) } catch {}
+    // Kom gesturinn til baka úr myndavélinni án myndar? (hætti við / leyfi hafnað)
+    const onVis = () => {
+      if (document.visibilityState !== 'visible') return
+      document.removeEventListener('visibilitychange', onVis)
+      setTimeout(() => { if (!gotFile.current) { landingEvent('lp_cam_nofile', { once: false }); try { localStorage.removeItem('tossa.lpCam') } catch {} } }, 2500)
+    }
+    document.addEventListener('visibilitychange', onVis)
+    try { el.click() } catch { goApp(true) }
+  }
+  const onCamFile = (e) => {
+    const f = e.target.files && e.target.files[0]
+    e.target.value = ''
+    try { localStorage.removeItem('tossa.lpCam') } catch {}
+    if (!f) { landingEvent('lp_cam_nofile', { once: false }); return }
+    gotFile.current = true
+    landingEvent('lp_cam_photo')
+    try { localStorage.setItem('tossa.welcomed', '1') } catch {}
+    window.__tossaScanFile = f
+    onEnterApp()
+  }
+  // Síminn (eða Facebook-vafrinn) drap síðuna á meðan myndavélin var opin: merkið stendur eftir við endurhleðslu.
+  // Þá förum við beint í skanna appsins með innbyggðu myndavélinni, sem lokar ekki síðunni.
+  useEffect(() => {
+    try {
+      const t = Number(localStorage.getItem('tossa.lpCam') || 0)
+      if (!t) return
+      localStorage.removeItem('tossa.lpCam')
+      if (Date.now() - t < 10 * 60 * 1000) { landingEvent('lp_cam_reload'); localStorage.setItem('korfan.camMode', 'live'); goApp(true) }
+    } catch {}
+  }, [])
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [offers, setOffers] = useState(false)
@@ -130,10 +171,11 @@ export default function ScanLanding() {
   // 1) Mynd af kvittun + hnappur  ·  2) biðgluggi
   if (phase !== 'result') return (
     <div className="lp lp-start">
+      <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onCamFile} />
       <div className="lp-receipt">
         <img src={DEMO_IMG} alt="Kvittun úr Bónus" />
       </div>
-      <button className="lp-btn" onClick={() => { landingEvent('lp_try_guest_start'); goApp(true) }} disabled={phase === 'reading'}><IconCamera size={22} stroke={2} /> Skanna mína kvittun</button>
+      <button className="lp-btn" onClick={() => startCam('lp_try_guest_start')} disabled={phase === 'reading'}><IconCamera size={22} stroke={2} /> Skanna mína kvittun</button>
       <button className="lp-btn lp-btn-2" onClick={scan} disabled={phase === 'reading'}><IconScan size={20} stroke={2} /> Sjá dæmi fyrst</button>
       <p className="lp-start-note">Ókeypis · engin skráning</p>
       {phase === 'reading' && (
@@ -147,6 +189,7 @@ export default function ScanLanding() {
   // 3) Niðurstaðan: mánuðurinn í grafi + skráning
   return (
     <div className="lp lp-res">
+      <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onCamFile} />
       <div className="lp-done"><span className="lp-ok"><IconCheck size={18} stroke={2.6} /></span> Kvittun lesin: Bónus · {kr(DEMO_TOTAL)} · 11 vörur flokkaðar</div>
 
       <h1 className="lp-h1">Svona lítur mánuðurinn út</h1>
@@ -180,7 +223,7 @@ export default function ScanLanding() {
       <div className="lp-signup">
         <h2>Prófaðu með þinni kvittun</h2>
         <p>Engin skráning. Taktu mynd og sjáðu þína eigin kvittun flokkaða.</p>
-        <button className="lp-btn" onClick={() => { landingEvent('lp_try_guest'); goApp(true) }}><IconCamera size={21} stroke={2} /> Skanna mína kvittun</button>
+        <button className="lp-btn" onClick={() => startCam('lp_try_guest')}><IconCamera size={21} stroke={2} /> Skanna mína kvittun</button>
 
         <div className="lp-remind">
           {remindAt ? (

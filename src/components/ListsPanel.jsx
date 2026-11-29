@@ -10,7 +10,8 @@ const TYPE = {
   budget: { Icon: IconNotebook },
 }
 
-export default function ListsPanel({ lists, currentId, onSwitch, onCreate, onDelete, onShare, onDuplicate, onRename, templates = [], startCreating = false, onCreateFromTemplate, onScanReceipt, onOpenBudget, onOpenReceipts, onOpenWallet, onOpenKronan, kronanConnected = false, userEmail, onSignOut, onDeleteAccount, onClose }) {
+export default function ListsPanel({ lists, currentId, onSwitch, onCreate, onDelete, onShare, onDuplicate, onRename, templates = [], startCreating = false, onCreateFromTemplate, onScanReceipt, onOpenBudget, onOpenReceipts, onOpenWallet, onOpenKronan, kronanConnected = false, userEmail, onSignOut, onDeleteAccount, onClose, myId }) {
+  const ownsList = (l) => !l || !l.owner || !myId || l.owner === myId
   const [name, setName] = useState('')
   const [newType, setNewType] = useState('shopping')
   const [creating, setCreating] = useState(!!startCreating)
@@ -123,10 +124,10 @@ export default function ListsPanel({ lists, currentId, onSwitch, onCreate, onDel
         <div className="sheet-bg center" onClick={() => setActionList(null)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <h2 style={{ textTransform: 'capitalize' }}>{actionList.name} <button className="x" onClick={() => setActionList(null)} aria-label="Loka"><IconX size={20} stroke={1.75} /></button></h2>
-            <button className="action-row" onClick={() => { onRename(actionList); setActionList(null) }}><IconPencil size={18} stroke={1.75} /> Endurnefna</button>
+            {ownsList(actionList) && <button className="action-row" onClick={() => { onRename(actionList); setActionList(null) }}><IconPencil size={18} stroke={1.75} /> Endurnefna</button>}
             <button className="action-row" onClick={() => { onDuplicate(actionList); setActionList(null) }}><IconCopy size={18} stroke={1.75} /> Afrita</button>
             <button className="action-row" onClick={() => { onShare(actionList); setActionList(null) }}><IconShare size={18} stroke={1.75} /> Deila</button>
-            <button className="action-row danger" onClick={() => { onDelete(actionList); setActionList(null) }}><IconTrash size={18} stroke={1.75} /> Eyða</button>
+            <button className="action-row danger" onClick={() => { onDelete(actionList); setActionList(null) }}><IconTrash size={18} stroke={1.75} /> {ownsList(actionList) ? 'Eyða' : 'Fara af lista'}</button>
           </div>
         </div>
       )}

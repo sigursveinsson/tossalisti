@@ -27,7 +27,7 @@ function html(who: string, fromEmail: string, listName: string, link: string) {
     <tr><td style="padding-top:12px;font-size:21px;font-weight:bold;line-height:1.3">${esc(who)} bauð þér á listann „${esc(listName)}“</td></tr>
     <tr><td style="padding-top:12px;font-size:16px;line-height:1.5">Þið sjáið sama listann. Allt sem þið bætið við eða hakið við uppfærist strax hjá báðum.</td></tr>
     <tr><td style="padding-top:20px"><a href="${esc(link)}" style="display:inline-block;background:#1b2a4a;color:#ffffff;text-decoration:none;font-weight:bold;border-radius:10px;padding:14px 22px;font-size:16px">Opna listann</a></td></tr>
-    <tr><td style="padding-top:14px;font-size:14px;line-height:1.5;color:#4a5b78">Ókeypis og engin skráning nauðsynleg. Hlekkurinn gildir í 30 daga.</td></tr>
+    <tr><td style="padding-top:14px;font-size:14px;line-height:1.5;color:#4a5b78">Ókeypis og engin skráning nauðsynleg. Hlekkurinn er aðeins fyrir þig og gildir í 30 daga.</td></tr>
     <tr><td style="padding-top:24px;font-size:12px;line-height:1.5;color:#6b7a93">Þú færð þennan póst því ${esc(who)} (${esc(fromEmail)}) sló inn netfangið þitt á tossalisti.is. Þekkirðu ekki sendandann geturðu hunsað póstinn, þá gerist ekkert.<br>Tossalisti · Wonder ehf.</td></tr>
   </table></td></tr></table></body></html>`
 }
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
 
   // Boðshlekkur í nafni notandans: create_invite hafnar ef hann er ekki meðlimur listans
   const asUser = createClient(URL_, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: 'Bearer ' + jwt } } })
-  const { data: token, error: invErr } = await asUser.rpc('create_invite', { p_list: listId })
+  const { data: token, error: invErr } = await asUser.rpc('create_invite', { p_list: listId, p_single: true }) // einnota: aðeins viðtakandinn kemst inn
   if (invErr || !token) return json({ error: 'forbidden' }, 403)
 
   const [{ data: list }, { data: prof }] = await Promise.all([
@@ -82,6 +82,11 @@ Deno.serve(async (req) => {
   })
   if (!r.ok) { console.log('invite-email resend ' + r.status); return json({ error: 'send' }, 502) }
   await admin.from('list_invite_mails').insert({ user_id: user.id, list_id: listId, email })
+  // Sé viðtakandinn þegar skráður fær hann líka tilkynningu í appinu (hann er EKKI settur á listann; hann gengur í hann með hlekknum)
+  try {
+    const { data: rcpt } = await admin.from('profiles').select('id').eq('email', email).maybeSingle()
+    if (rcpt?.id && rcpt.id !== user.id) await admin.from('inbox_messages').insert({ user_id: rcpt.id, kind: 'join', title: `${who} bauð þér á listann „${listName}“`, body: 'Opnaðu boðið í tölvupóstinum þínum til að ganga í listann.' })
+  } catch (_) { /* tilkynning má aldrei stöðva boðið */ }
   console.log('invite-email sent')
   return json({ ok: true })
 })

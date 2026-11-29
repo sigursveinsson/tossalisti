@@ -40,7 +40,13 @@ function fbNewVisitor() {
   } catch { return false }
 }
 const isScanLp = /^\/kvittun\/?$/i.test(window.location.pathname) || fbNewVisitor()
-createRoot(document.getElementById('root')).render(isDemo ? <DemoBudget /> : wishTok ? <WishView token={wishTok} /> : isScanLp ? <ScanLanding /> : <App />)
+// Lendingarsíða → app ÁN endurhleðslu: myndin sem gesturinn tók á lendingarsíðunni (window.__tossaScanFile) lifir
+// þá af og appið les hana strax. Með endurhleðslu týndist hún og myndavélin gat ekki opnast án nýs smells.
+function LpRoot() {
+  const [inApp, setInApp] = React.useState(false)
+  return inApp ? <App /> : <ScanLanding onEnterApp={() => { try { window.history.replaceState(null, '', '/') } catch {} setInApp(true) }} />
+}
+createRoot(document.getElementById('root')).render(isDemo ? <DemoBudget /> : wishTok ? <WishView token={wishTok} /> : isScanLp ? <LpRoot /> : <App />)
 
 if (isNative()) {
   // iOS/Android app (Capacitor): engin service worker — appið ber sjálft vefskrárnar. Ræsiskjár burt þegar React er komið upp.

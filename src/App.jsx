@@ -3,6 +3,7 @@ import { store, isCloud } from './lib/store.js'
 import { supabase } from './lib/supabaseClient.js'
 import { primeAudio, canRecord } from './lib/voice.js'
 import { pendingInvite, clearInvite } from './lib/invite.js'
+import { prepareGuestMerge, pendingMerge, clearMerge } from './lib/guestMerge.js'
 import { IconList, IconChevronDown, IconHome, IconBell, IconChartBar, IconShare } from '@tabler/icons-react'
 import ListView from './components/ListView.jsx'
 import HomeView from './components/HomeView.jsx'
@@ -34,6 +35,7 @@ import { useBackClose, whenHistoryIdle } from './lib/backstack.js'
 import { captureAttribution, getAttribution, pageContext, isBot, visitorId } from './lib/attribution.js'
 
 captureAttribution()
+let inviteSettled = false // boð þegið eða hafnað — eftir það má búa til sjálfgefinn lista
 const INVITE_TOKEN = pendingInvite() // úr slóð eða geymt (lifir af Google-innskráningu og staðfestingarpóst)
 // ?uppskrift=<id> (af uppskriftasíðum tossalisti.is/uppskriftir/…): opnar „Setja á listann“ með hráefnunum
 const RECIPE_LINK = (() => { try { const v = new URLSearchParams(window.location.search).get('uppskrift'); return v && /^[a-z0-9-]{2,40}$/.test(v) ? v : null } catch { return null } })()
@@ -154,6 +156,15 @@ export default function App() {
   // Af lendingarsíðunni /kvittun: skanninn opnast strax þegar notandinn er kominn inn (skráður eða gestur)
   useEffect(() => {
     if (!session) return
+    // Mynd tekin á lendingarsíðunni: lesin strax í skannanum (engin myndavél, enginn aukasmellur)
+    const lpFile = typeof window !== 'undefined' ? window.__tossaScanFile : null
+    if (lpFile) {
+      window.__tossaScanFile = null
+      try { localStorage.removeItem('tossa.openScan') } catch {}
+      landingEvent('lp_open_scan'); landingEvent('lp_scan_file')
+      setReceiptListId(null); setDemoReceipt(false); setMailRc({ file: lpFile, m: null }); setShowReceipt(true)
+      return
+    }
     let go = false
     try { go = !!localStorage.getItem('tossa.openScan'); if (go) localStorage.removeItem('tossa.openScan') } catch {}
     if (go) { landingEvent('lp_open_scan'); setTimeout(() => { setReceiptListId(null); setShowReceipt(true) }, 300) }
@@ -164,6 +175,7 @@ export default function App() {
   // Prufuaðgangurinn er geymdur (tossa.guestSession) og skráður út aðeins í þessum vafra: ef gesturinn velur svo
   // „Nýskráning“ á innskráningarsíðunni verður prufuaðgangurinn að skráða aðganginum og allt fylgir (Auth.jsx).
   const guestSignIn = async () => {
+    await prepareGuestMerge() // það sem gesturinn gerði fylgir ef hann skráir sig inn á eldri aðgang
     try {
       const { data: { session: s } } = await supabase.auth.getSession()
       if (s && s.user && s.user.is_anonymous) localStorage.setItem('tossa.guestSession', JSON.stringify({ access_token: s.access_token, refresh_token: s.refresh_token }))
@@ -177,7 +189,7 @@ export default function App() {
     const h = new URLSearchParams((window.location.hash || '').replace(/^#/, '') + '&' + window.location.search.replace(/^\?/, ''))
     const err = h.get('error_description') || h.get('error')
     if (!err) return
-    const m = /already|exists|linked/i.test(err) ? 'Þessi Google-aðgangur er þegar skráður. Skráðu þig inn með honum — athugaðu að prufulistarnir fylgja ekki.' : 'Innskráning með Google tókst ekki: ' + err
+    const m = /already|exists|linked/i.test(err) ? 'Þessi Google-aðgangur er þegar skráður. Skráðu þig inn með honum — það sem þú gerðir sem gestur fylgir með.' : 'Innskráning með Google tókst ekki: ' + err
     setTimeout(() => flash(m, { warn: true }), 500)
     try { window.history.replaceState({}, '', window.location.pathname) } catch {}
   }, [])
@@ -211,7 +223,9 @@ export default function App() {
       let all = await store.getLists()
       // Nýr ský-notandi á engan lista — búum til þann fyrsta sjálfkrafa.
       // Deilum einni create-loforði svo samtímis-reload búi ekki til tvo lista.
-      if (isCloud && all.length === 0) {
+      // Bíði boð á lista er enginn sjálfgefinn „Vikuinnkaup“ búinn til: boðsgesturinn fær listann sem honum var boðið á
+      // (áður sá hann tvo lista með sama nafni og fór oft á rangan).
+      if (isCloud && all.length === 0 && !(INVITE_TOKEN && !inviteSettled)) {
         if (!defaultListPromise) defaultListPromise = store.createList('Vikuinnkaup')
         await defaultListPromise
         all = await store.getLists()
@@ -411,6 +425,7 @@ export default function App() {
       localStorage.removeItem('korfan.scanPending')
       if (t && Date.now() - t < 10 * 60 * 1000 && localStorage.getItem('korfan.camMode') !== 'live') {
         localStorage.setItem('korfan.camMode', 'live')
+        landingEvent('scan_cam_reload', { once: false })
         setTimeout(() => flash('Síminn lokaði appinu á meðan myndavélin var opin (lítið minni). Héðan í frá notar appið sína eigin myndavél. Opnaðu „Skrá kvittun“ aftur.', { warn: true }), 600)
       }
     } catch {}
@@ -439,7 +454,7 @@ export default function App() {
   const loadShared = () => store.hasSharedList().then(setHasShared).catch(() => setHasShared(true))
   useEffect(() => { if (isCloud && !session) return; loadShared() }, [session])
   const inviteHousehold = async () => {
-    const l = lists.find(x => x.owner === myId) || lists[0]
+    const l = lists.find(x => x.id === currentId && x.owner === myId && x.type === 'shopping') || lists.find(x => x.owner === myId && x.type === 'shopping') || lists.find(x => x.owner === myId)
     if (!l) return
     try {
       const token = await store.createInvite(l.id)
@@ -534,6 +549,7 @@ export default function App() {
     const preview = supabase.rpc('invite_preview', { p_token: INVITE_TOKEN }).then(r => r.data || null, () => null)
     store.acceptInvite(INVITE_TOKEN)
       .then(async (listId) => {
+        inviteSettled = true
         clearInvite()
         window.history.replaceState({}, '', window.location.pathname)
         const pv = await preview
@@ -545,7 +561,18 @@ export default function App() {
         setInviteJoined({ list: (pv && pv.list) || '', by: (pv && pv.by) || '' })
         landingEvent('invite_joined')
       })
-      .catch((e) => { clearInvite(); landingEvent('invite_fail'); flash('Boðið gildir ekki lengur: ' + (e.message || ''), { warn: true }) })
+      .catch((e) => { inviteSettled = true; clearInvite(); reload(); landingEvent('invite_fail'); flash('Boðið gildir ekki lengur: ' + (e.message || ''), { warn: true }) })
+  }, [session])
+
+  // Gestur skráði sig inn á eldri aðgang: flytja lista, aðild, kvittanir og stig gestsins yfir (claim_guest)
+  useEffect(() => {
+    if (!isCloud || !session || session.user?.is_anonymous) return
+    const t = pendingMerge()
+    if (!t) return
+    clearMerge()
+    store.claimGuest(t).then((r) => {
+      if (r && r.moved) { reload(); loadPurchases(); flash('Það sem þú gerðir sem gestur fylgdi með yfir á aðganginn þinn.') }
+    }).catch(() => {})
   }, [session])
 
   // Skrá hvaðan notandinn kom (fyrsta-snerting) — aðeins fyrsta skipti per notanda
@@ -695,14 +722,29 @@ export default function App() {
   }, [loading, session?.user?.id, lists.length])
 
   const addItem = async (name, weekday, time, assignee, image, scannedDept, ext) => {
-    if (list.items.some(i => i.name === name.toLowerCase().trim())) { flash(name + ' er nú þegar á listanum'); return }
+    const existing = list.items.find(i => i.name === name.toLowerCase().trim())
+    if (existing && existing.checked && !(existing.recurrence && existing.recurrence !== 'none')) {
+      // Keypt vara sett aftur á lista: taka hakið af í stað „er nú þegar á listanum“
+      return toggleItem(existing, true)
+    }
+    if (existing) { flash(name + ' er nú þegar á listanum'); return }
     const isChore = list.type === 'task' || list.type === 'schedule'
     const pts = isChore ? suggestChorePoints(name) : undefined
     const dept = list.type === 'shopping' ? (customDept[name.toLowerCase().trim()] || scannedDept || departmentFor(name)) : undefined
     // Stinga upp á tákni fyrir verk (fyrir þá sem ekki lesa) ef ekkert var valið
     let img = image
     if (isChore && !img) { const e = suggestChoreEmoji(name); if (e) img = makeEmojiImage(e) }
-    await store.addItem(list.id, name, { points: pts, dept, weekday, time, assignee, image: img, ...(ext || {}) }); await reload(list.id)
+    // Birtist strax (bráðabirgðalína), vistast í bakgrunni; mistakist það er línan tekin út og villa sýnd
+    const tmpId = 'tmp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)
+    const lid = list.id
+    patchItems(lid, items => [...items, { id: tmpId, list_id: lid, name: name.toLowerCase().trim(), dept: dept || departmentFor(name), checked: false, image_url: img || null, created_at: new Date().toISOString(), pending: true }])
+    writes.current++
+    try {
+      await store.addItem(lid, name, { points: pts, dept, weekday, time, assignee, image: img, ...(ext || {}) })
+    } catch (e) {
+      patchItems(lid, items => items.filter(i => i.id !== tmpId))
+      flash('„' + name + '“ vistaðist ekki. Athugaðu netsambandið og reyndu aftur.', { warn: true })
+    } finally { writes.current--; scheduleReload(lid) }
     if (isAnon && list.items.length + 1 >= 3) nudgeSave('items')
   }
   // Skema sem áþreifanleg vika: býr til sjálfstæð verk (daglega = 7 línur, eitt per dag).
@@ -856,12 +898,24 @@ export default function App() {
     else { celebrate(pts); flash('+' + pts + ' stig') }
   }
   const togglingRef = useRef(new Set())
+  // Bráðabirgðabreyting á vörum lista (birtist strax) + ein endurhleðsla þegar allar skrifanir eru búnar
+  const writes = useRef(0)
+  const reloadTimer = useRef(null)
+  const patchItems = (listId, fn) => setLists(ls => ls.map(l => l.id === listId ? { ...l, items: fn(l.items || []) } : l))
+  const scheduleReload = (listId) => {
+    clearTimeout(reloadTimer.current)
+    reloadTimer.current = setTimeout(() => { if (writes.current > 0) scheduleReload(listId); else reload(listId) }, 700)
+  }
   const toggleItem = async (it, done) => {
     // Vörn gegn tvísmelli: hunsa endurtekinn smell á sama verk á meðan sá fyrri er í vinnslu.
     if (togglingRef.current.has(it.id)) return
     togglingRef.current.add(it.id)
     const isChore = list.type === 'task' || list.type === 'schedule'
     const recurring = it.recurrence && it.recurrence !== 'none'
+    const lid = list.id
+    if (String(it.id).startsWith('tmp-')) { togglingRef.current.delete(it.id); return } // ekki vistað enn
+    if (!recurring) patchItems(lid, items => items.map(i => i.id === it.id ? { ...i, checked: !it.checked, completed_by: it.checked ? null : myId } : i))
+    writes.current++
     try {
       if (recurring) {
         if (done) {
@@ -872,16 +926,28 @@ export default function App() {
         }
       } else {
         const wasDone = it.checked
-        await store.toggleItem(list.id, it)
         if (!wasDone && isChore) cheerCompletion(it)
+        await store.toggleItem(lid, it, { chore: isChore })
       }
-      await reload(list.id)
-      store.getCompletions(list.id).then(setCompletions).catch(() => {})
+      if (isChore) store.getCompletions(lid).then(setCompletions).catch(() => {})
+    } catch (e) {
+      if (!recurring) patchItems(lid, items => items.map(i => i.id === it.id ? { ...i, checked: it.checked, completed_by: it.completed_by } : i))
+      flash('Ekki tókst að vista hakið. Athugaðu netsambandið og reyndu aftur.', { warn: true })
     } finally {
+      writes.current--
       togglingRef.current.delete(it.id)
+      scheduleReload(lid)
     }
   }
-  const removeItem = async (it) => { await store.removeItem(list.id, it.id); await reload(list.id) }
+  const removeItem = async (it) => {
+    const lid = list.id
+    if (String(it.id).startsWith('tmp-')) return
+    patchItems(lid, items => items.filter(i => i.id !== it.id))
+    writes.current++
+    try { await store.removeItem(lid, it.id) }
+    catch (e) { flash('Ekki tókst að eyða „' + it.name + '“. Reyndu aftur.', { warn: true }) }
+    finally { writes.current--; scheduleReload(lid) }
+  }
   // Lok innkaupaferðar: hreinsa allar hakaðar vörur af listanum í einu (ein endurhleðsla)
   const clearChecked = async () => {
     const done = (list.items || []).filter(i => i.checked)
@@ -994,10 +1060,25 @@ export default function App() {
     setSession(null); setLists([]); setCurrentId(null); setError(''); setLoading(false)
   }
   const deleteList = (l) => {
-    if (lists.length <= 1) { flash('Þú þarft að eiga a.m.k. einn lista'); return }
+    const mine = !l.owner || l.owner === myId
+    if (!mine) {
+      // Listi sem einhver annar á: maður fer af honum (eyðir honum ekki fyrir hinum)
+      setDialog({
+        title: 'Fara af lista?', message: 'Þú hættir að sjá „' + l.name + '“. Listinn helst óbreyttur hjá hinum. Til að komast aftur þarftu nýtt boð.', danger: true, confirmLabel: 'Fara af lista',
+        onConfirm: async () => {
+          try { await store.leaveList(l.id); if (currentId === l.id) setCurrentId(null); await reload(); flash('Þú ert farin(n) af „' + l.name + '“') }
+          catch (e) { flash(e?.message || 'Ekki tókst að fara af listanum', { warn: true }) }
+        },
+      })
+      return
+    }
+    if (lists.filter(x => !x.owner || x.owner === myId).length <= 1) { flash('Þú þarft að eiga a.m.k. einn lista'); return }
     setDialog({
-      title: 'Eyða lista?', message: 'Eyða „' + l.name + '"? Þetta er ekki hægt að afturkalla.', danger: true, confirmLabel: 'Eyða',
-      onConfirm: async () => { await store.deleteList(l.id); await reload() },
+      title: 'Eyða lista?', message: 'Eyða „' + l.name + '“?' + (l.shared ? ' Hann hverfur líka hjá öllum sem þú deildir honum með.' : '') + ' Þetta er ekki hægt að afturkalla.', danger: true, confirmLabel: 'Eyða',
+      onConfirm: async () => {
+        try { await store.deleteList(l.id); if (currentId === l.id) setCurrentId(null); await reload() }
+        catch (e) { flash(e?.message || 'Ekki tókst að eyða listanum', { warn: true }) }
+      },
     })
   }
   const openShare = (l) => {
@@ -1012,15 +1093,10 @@ export default function App() {
   }
   const emailInvite = async (l, email) => {
     if (!email) return 'error'
-    // 1) Sé viðtakandinn þegar með aðgang fer listinn beint til hans (share_list).
-    // 2) Tossalisti sendir honum alltaf póst með boðshlekk (edge-fall invite-email) — áður fór enginn póstur.
     // Skilar stöðu svo deilingarglugginn geti sýnt hvað gerðist: 'shared' | 'guest' | 'rate' | 'self' | 'error'.
-    let added = false
-    try { await store.shareList(l.id, email); added = true } catch (e) { /* ekki með aðgang (eða ekki eigandi): boðið fer í pósti */ }
+    // Viðtakandinn er ALDREI settur beint á listann; hann velur sjálfur að ganga í hann með hlekknum (einnota).
     const r = await store.sendInviteEmail(l.id, email)
-    if (added) await reload(l.id)
-    if (r === 'ok') { setSharing(null); flash('Boð sent á ' + email); landingEvent('invite_email', { once: false }); return 'shared' }
-    if (added) { setSharing(null); flash('Deilt með ' + email); return 'shared' }
+    if (r === 'ok') { setSharing(null); flash('Boð sent á ' + email + '. Listinn birtist hjá viðkomandi þegar boðið er opnað.'); landingEvent('invite_email', { once: false }); return 'shared' }
     return r
   }
 
@@ -1256,6 +1332,7 @@ export default function App() {
           onSwitch={switchList}
           onCreate={createList}
           onDelete={deleteList}
+          myId={myId}
           onShare={openShare}
           onDuplicate={duplicateList}
           onRename={renameList}
@@ -1281,8 +1358,11 @@ export default function App() {
         <ShareModal
           list={sharing}
           inviterName={profile?.name || session?.user?.email || ''}
+          myId={myId}
           onInviteLink={inviteLink}
           onEmail={emailInvite}
+          onLeave={(l) => { setSharing(null); deleteList(l) }}
+          onChanged={() => { reload(currentId); loadPurchases() }}
           onClose={() => setSharing(null)}
         />
       )}
@@ -1306,7 +1386,7 @@ export default function App() {
         />
       )}
 
-      {showReceipt && <ErrorBoundary name="Kvittanaskanninn" onClose={() => { setShowReceipt(false); setReceiptListId(null) }}><ReceiptScanner demo={demoReceipt} initialFile={mailRc ? mailRc.file : null} onRealScan={() => setDemoReceipt(false)} requireImage={!demoReceipt && !!(pilot && pilot.member && rewardsEnabled)} onSave={async (p) => { const m = mailRc && mailRc.m; await scanReceiptMenu(p); if (m) { store.finishMailReceipt(m, 'done').catch(() => {}); setMailRc(null) } }} onCheckDuplicate={demoReceipt ? null : (p) => store.checkDuplicatePurchase(p)} onClose={() => { setShowReceipt(false); setReceiptListId(null); setDemoReceipt(false); setMailRc(null) }} /></ErrorBoundary>}
+      {showReceipt && <ErrorBoundary name="Kvittanaskanninn" onClose={() => { setShowReceipt(false); setReceiptListId(null) }}><ReceiptScanner demo={demoReceipt} initialFile={mailRc ? mailRc.file : null} onRealScan={() => setDemoReceipt(false)} requireImage={!demoReceipt && !!(pilot && pilot.member && rewardsEnabled)} onSave={async (p) => { const m = mailRc && mailRc.m; await scanReceiptMenu(p); if (m) store.finishMailReceipt(m, 'done').catch(() => {}); setMailRc(null) }} onCheckDuplicate={demoReceipt ? null : (p) => store.checkDuplicatePurchase(p)} onClose={() => { setShowReceipt(false); setReceiptListId(null); setDemoReceipt(false); setMailRc(null) }} /></ErrorBoundary>}
 
       {showBudgetIntro && (
         <BudgetIntro

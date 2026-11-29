@@ -40,7 +40,22 @@ async function send(key: string, from: string, to: string, subject: string, html
   if (!r.ok) throw new Error('resend ' + r.status + ' ' + (await r.text()))
 }
 
-Deno.serve(async () => {
+// Aðeins pg_cron má ræsa fallið: x-cron-key borið saman við private.app_secrets (sama lykill og price-watch).
+async function cronOk(req: Request): Promise<boolean> {
+  const k = req.headers.get('x-cron-key') || ''
+  const srk = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
+  if (!k || !srk) return false
+  try {
+    const r = await fetch(Deno.env.get('SUPABASE_URL') + '/rest/v1/rpc/cron_key_ok', {
+      method: 'POST', headers: { apikey: srk, Authorization: 'Bearer ' + srk, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_name: 'price_watch_cron', p_key: k }),
+    })
+    return r.ok && (await r.json()) === true
+  } catch { return false }
+}
+
+Deno.serve(async (request) => {
+  if (!(await cronOk(request))) return new Response('unauthorized', { status: 401 })
   const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json' } })
   try {
     const key = Deno.env.get('RESEND_API_KEY')

@@ -85,7 +85,7 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
     let hid = document.visibilityState !== 'visible'
     const onVis = () => { if (document.visibilityState !== 'visible') hid = true }
     document.addEventListener('visibilitychange', onVis)
-    const t2 = setTimeout(() => { document.removeEventListener('visibilitychange', onVis); if (!hid && !gotFileRef.current) clearPending() }, 1800)
+    const t2 = setTimeout(() => { document.removeEventListener('visibilitychange', onVis); if (!hid && !gotFileRef.current) { clearPending(); landingEvent('scan_cam_auto_blocked') } else if (hid) landingEvent('scan_cam_auto_opened') }, 1800)
     return () => { clearTimeout(t); clearTimeout(t2); document.removeEventListener('visibilitychange', onVis) }
   }, [])
 
@@ -123,7 +123,7 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
     const onVis = () => {
       if (document.visibilityState !== 'visible') return
       document.removeEventListener('visibilitychange', onVis)
-      setTimeout(() => { if (!gotFileRef.current) clearPending() }, 3000)
+      setTimeout(() => { if (!gotFileRef.current) { clearPending(); landingEvent('scan_cam_nofile', { once: false }) } }, 3000)
     }
     document.addEventListener('visibilitychange', onVis)
     fileRef.current && fileRef.current.click()
@@ -240,10 +240,10 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
 
         {phase === 'capture' && (
           <>
-            <button className="add-recipe-btn" onClick={() => { setMulti(false); openCamera() }}><IconCamera size={19} stroke={1.9} /> Taka mynd af kvittun</button>
+            <button className="add-recipe-btn" onClick={() => { landingEvent('scan_cam_tap', { once: false }); setMulti(false); openCamera() }}><IconCamera size={19} stroke={1.9} /> Taka mynd af kvittun</button>
             <div className="receipt-tip"><b>Kvittunin á að fylla breidd myndarinnar.</b> Flöt, í góðri birtu og án skugga.</div>
             <button className="ghost-btn receipt-alt" onClick={startMulti}>Löng kvittun? Taka í hlutum</button>
-            <button className="ghost-btn receipt-alt" onClick={() => { setMulti(false); galleryRef.current && galleryRef.current.click() }}>Velja mynd úr myndasafni</button>
+            <button className="ghost-btn receipt-alt" onClick={() => { landingEvent('scan_gallery_tap', { once: false }); setMulti(false); galleryRef.current && galleryRef.current.click() }}>Velja mynd úr myndasafni</button>
             {canCamera && (
               <button className="receipt-modelink" onClick={() => setModeP(mode === 'live' ? 'app' : 'live')}>
                 {mode === 'live' ? 'Nota myndavél símans (betri myndgæði)' : 'Myndavél símans lokar appinu? Nota innbyggða myndavél'}

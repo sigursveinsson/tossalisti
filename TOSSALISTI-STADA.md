@@ -1034,3 +1034,10 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Edge-fall `kronan` v7: `token_set` (prófar lykil gegn /me/ áður en vistað), `token_clear`; notandi á lista fær 428 `no_token` án eigin lykils — aldrei lykil stjórnanda. Stjórnandi notar áfram KRONAN_TOKEN ef hann á engan eigin.
 - Framendi: `KronanConnect.jsx` (Listarnir mínir → „Tengja Krónuna (prófun)“), `store.kronanStatus/SetToken/ClearToken`, `kronanOn` í App.jsx í stað fasts netfangs.
 - Bæta notanda við prófun: `insert into private.kronan_users(user_id) values ('<uid>')`. ALDREI er gengið frá pöntun. Óprófað enda á milli.
+
+## Lendingarsíða: myndavél beint + mælingar 29.11.2026 (bíður deploy)
+- Greining 26.–29.11.: `lp_scan` = „Sjá dæmi fyrst“ (22 smelltu, enginn hélt áfram). „Skanna mína kvittun“ = `lp_try_guest_start`/`lp_try_guest` (8 smelltu, allir komust í skannann, 7 fóru án myndar, 1 lestur mistókst). 0 nýskráningar síðan 26.11.
+- Breyting: „Skanna mína kvittun“ á lendingarsíðunni opnar myndavélina innan smellsins (falið `<input capture>` í `ScanLanding.jsx`). Myndin fer í `window.__tossaScanFile`, `main.jsx` (`LpRoot`) skiptir yfir í `<App />` án endurhleðslu og `App.jsx` opnar skannann með `initialFile`.
+- Varaleið: merkið `tossa.lpCam` stendur eftir ef síðan var drepin með myndavélina opna → `lp_cam_reload`, `korfan.camMode=live` og gamla flæðið (`goApp`).
+- Nýir atburðir: `lp_cam_open`, `lp_cam_photo`, `lp_cam_nofile`, `lp_cam_reload`, `lp_scan_file`; í skanna: `scan_cam_tap`, `scan_gallery_tap`, `scan_cam_auto_opened`, `scan_cam_auto_blocked`, `scan_cam_nofile`, `scan_cam_reload`.
+- Óprófað á síma. Opið: opna „Vel gert! Viltu vista þetta?“ sjálfkrafa eftir fyrstu kvittun (ekki samþykkt enn).

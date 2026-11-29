@@ -3,6 +3,7 @@ import { landingEvent, startLandingTracking, isInAppBrowser } from '../lib/landi
 import GoogleButton from './GoogleButton.jsx'
 import { supabase } from '../lib/supabaseClient.js'
 import { pendingInvite } from '../lib/invite.js'
+import { prepareFromSavedGuest } from '../lib/guestMerge.js'
 import { IconShoppingCart, IconReceipt, IconUsers, IconChefHat, IconChecklist } from '@tabler/icons-react'
 
 const FEATURES = [
@@ -151,6 +152,7 @@ export default function Auth() {
         await supabase.auth.signOut({ scope: 'local' })
       }
     }
+    await prepareFromSavedGuest(guestTokens()) // gestagögn fylgja ef Google-aðgangurinn er þegar til
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + '/' } })
     if (error) {
       setBusy(false); landingEvent('google_err')
@@ -183,6 +185,7 @@ export default function Auth() {
       if (r === 'confirm') { setBusy(false); landingEvent('signup_ok'); setInfo('Við sendum staðfestingarhlekk á ' + email.trim() + '. Opnaðu hann í þessum síma — allt sem þú gerðir sem gestur fylgir með.'); return }
       if (r && r !== 'fallback') { setBusy(false); setError(r); return }
     }
+    if (mode === 'signin') await prepareFromSavedGuest(guestTokens()) // gestagögn fylgja inn á eldri aðganginn
     const { data, error } = mode === 'signup'
       ? await supabase.auth.signUp({ email, password, options: { data: { offers_opt_in: !!offers } } })
       : await supabase.auth.signInWithPassword({ email, password })
@@ -193,7 +196,7 @@ export default function Auth() {
     try { localStorage.setItem('tossa.known', '1') } catch {}
     if (mode === 'signup' && !data.session) {
       // Tölvupóststaðfesting er enn á — láta notanda vita
-      setError('Reikningur stofnaður. Skráðu þig nú inn.')
+      setInfo('Reikningur stofnaður. Opnaðu staðfestingarhlekkinn sem við sendum á ' + email + ' og skráðu þig svo inn.')
       setMode('signin')
     }
     // Ef session kemur, sér App.jsx um að hleypa þér inn (onAuthStateChange)

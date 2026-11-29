@@ -458,6 +458,11 @@ const local = {
       (JSON.parse(localStorage.getItem('korfan.redemptions') || '[]')).filter(r => r.id !== id)))
   },
   async createInvite() { throw new Error('local') },
+  async leaveList() { throw new Error('local') },
+  async removeMember() { throw new Error('local') },
+  async setHousehold() { throw new Error('local') },
+  async guestMergeToken() { return null },
+  async claimGuest() { return null },
   async acceptInvite() { return null },
   async hasSharedList() { return false },
   async recordAttribution() {},
@@ -542,7 +547,7 @@ const pendingAwards = {
 
 const cloud = {
   async getLists() {
-    const { data: lists, error } = await supabase.from('lists').select('id,name,created_at,type').order('created_at')
+    const { data: lists, error } = await supabase.from('lists').select('*').order('created_at') // * tekur owner og is_household með
     if (error) throw error
     const ids = (lists || []).map(l => l.id)
     if (!ids.length) return []
@@ -565,7 +570,15 @@ const cloud = {
     if (mErr) throw mErr
     return { ...data, shared: false, items: [] }
   },
-  async deleteList(id) { await supabase.from('lists').delete().eq('id', id) },
+  async deleteList(id) {
+    const { data, error } = await supabase.from('lists').delete().eq('id', id).select('id')
+    if (error) throw error
+    if (!data || !data.length) throw new Error('Aðeins eigandi getur eytt listanum')
+  },
+  // Fara af lista sem einhver annar á / eigandi fjarlægir meðlim / heimilislisti (kvittanir, krakkar og verðlaun deilast)
+  async leaveList(id) { const { error } = await supabase.rpc('leave_list', { p_list: id }); if (error) throw error },
+  async removeMember(listId, userId) { const { error } = await supabase.rpc('remove_member', { p_list: listId, p_user: userId }); if (error) throw error },
+  async setHousehold(listId, on) { const { error } = await supabase.rpc('set_household', { p_list: listId, p_on: !!on }); if (error) throw error },
   async addItem(listId, name, opts = {}) {
     const { points, dept, weekday, time, assignee, image, sku, price, source } = opts
     const { data: { user } } = await supabase.auth.getUser()
@@ -586,7 +599,8 @@ const cloud = {
     if (a.user) row.assignee = a.user
     if (a.kid) row.assignee_kid = a.kid
     if (image) row.image_url = image
-    await supabase.from('list_items').insert(row)
+    const { error } = await supabase.from('list_items').insert(row)
+    if (error) throw error
   },
   async setItemDept(listId, itemId, dept) {
     await supabase.from('list_items').update({ dept }).eq('id', itemId)
@@ -615,10 +629,18 @@ const cloud = {
     const { data: { user } } = await supabase.auth.getUser()
     await supabase.from('custom_products').upsert({ user_id: user.id, name: name.toLowerCase().trim(), dept })
   },
-  async toggleItem(listId, item) {
+  async toggleItem(listId, item, opts = {}) {
     const { data: { user } } = await supabase.auth.getUser()
     const recurring = item.recurrence && item.recurrence !== 'none'
     const kidId = item.assignee_kid || null
+    // Innkaupavörur gefa ekki stig — aðeins verk (opts.chore). Hak á innkaupalista = ein uppfærsla.
+    if (opts.chore === false) {
+      const { error } = await supabase.from('list_items').update(item.checked
+        ? { checked: false, completed_by: null, completed_by_kid: null }
+        : { checked: true, completed_by: user?.id || null, completed_by_kid: null }).eq('id', item.id)
+      if (error) throw error
+      return
+    }
     if (!item.checked) {
       // Verk klárað → skrá afrek og gefa stig (krakka ef verk er úthlutað á krakka).
       // Vörn gegn tvískráningu (tvísmellur / stöðu-tvíhleðsla):
@@ -640,16 +662,20 @@ const cloud = {
           await supabase.from('completions').insert({ list_id: listId, item_id: item.id, points: item.points ?? 10, ...(kidId ? { kid_id: kidId } : { user_id: user?.id }) })
         }
       }
-      await supabase.from('list_items').update({
+      const { error } = await supabase.from('list_items').update({
         checked: recurring ? false : true,
         completed_by: kidId ? null : user?.id,
         completed_by_kid: kidId,
       }).eq('id', item.id)
+      if (error) throw error
     } else {
-      // Af-haka (einnota verk) → fjarlægja nýjasta afrek
-      await supabase.from('list_items').update({ checked: false, completed_by: null, completed_by_kid: null }).eq('id', item.id)
+      // Af-haka (einnota verk) → fjarlægja afrek þess sem kláraði (ekki endilega þess sem smellir)
+      const { error } = await supabase.from('list_items').update({ checked: false, completed_by: null, completed_by_kid: null }).eq('id', item.id)
+      if (error) throw error
       let q = supabase.from('completions').select('id').eq('item_id', item.id).order('completed_at', { ascending: false }).limit(1)
-      q = kidId ? q.eq('kid_id', kidId) : q.eq('user_id', user?.id)
+      if (item.completed_by_kid) q = q.eq('kid_id', item.completed_by_kid)
+      else if (item.completed_by) q = q.eq('user_id', item.completed_by)
+      else q = kidId ? q.eq('kid_id', kidId) : q.eq('user_id', user?.id)
       const { data: c } = await q
       if (c && c[0]) await supabase.from('completions').delete().eq('id', c[0].id)
     }
@@ -684,7 +710,7 @@ const cloud = {
     q = kidId ? q.eq('kid_id', kidId) : q.eq('user_id', user?.id)
     await q
   },
-  async removeItem(listId, itemId) { await supabase.from('list_items').delete().eq('id', itemId) },
+  async removeItem(listId, itemId) { const { error } = await supabase.from('list_items').delete().eq('id', itemId); if (error) throw error },
   async addManyItems(listId, names) {
     const { data: { user } } = await supabase.auth.getUser()
     const rows = names.map(n => ({ list_id: listId, name: n.toLowerCase().trim(), dept: departmentFor(n), checked: false, created_by: user?.id }))
@@ -1153,11 +1179,14 @@ const cloud = {
     return data
   },
   async deleteRedemption(id) { const { error } = await supabase.from('reward_redemptions').delete().eq('id', id); if (error) throw error },
-  async createInvite(listId) { const { data, error } = await supabase.rpc('create_invite', { p_list: listId }); if (error) throw error; return data },
+  async createInvite(listId, single = false) { const { data, error } = await supabase.rpc('create_invite', single ? { p_list: listId, p_single: true } : { p_list: listId }); if (error) throw error; return data },
   async acceptInvite(token) { const { data, error } = await supabase.rpc('accept_invite', { p_token: token }); if (error) throw error; return data },
   async hasSharedList() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return false
+    // Gagnagrunnsfall: telur ekki eigandann sjálfan (áður var svarið alltaf „já“ því eigandinn er líka skráður meðlimur)
+    const { data: rpcShared, error: rpcErr } = await supabase.rpc('has_shared_list')
+    if (!rpcErr) return !!rpcShared
     // (a) ég er meðlimur á lista einhvers annars
     const { count: asMember } = await supabase.from('list_members').select('*', { count: 'exact', head: true }).eq('user_id', user.id)
     if (asMember && asMember > 0) return true
@@ -1168,6 +1197,10 @@ const cloud = {
     const { count: invitees } = await supabase.from('list_members').select('*', { count: 'exact', head: true }).in('list_id', ids)
     return !!(invitees && invitees > 0)
   },
+  // Gestur → eldri aðgangur: gesturinn fær einnota tákn (meðan hann er enn innskráður sem gestur) og eftir innskráningu
+  // á eldri aðganginn flytjast listar, aðild, kvittanir og stig gestsins yfir (claim_guest).
+  async guestMergeToken() { const { data, error } = await supabase.rpc('create_guest_merge_token'); if (error) return null; return data || null },
+  async claimGuest(token) { const { data, error } = await supabase.rpc('claim_guest', { p_token: token }); if (error) throw error; return data },
   async recordAttribution(a) {
     if (!a) return
     const { data: { user } } = await supabase.auth.getUser()
