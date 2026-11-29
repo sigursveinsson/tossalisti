@@ -204,7 +204,10 @@ export default function App() {
     if (!isAnon) return
     const k = 'tossa.nudge.' + reason
     try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1') } catch {}
-    setSaveHint(reason) // lína í gestastikunni — enginn gluggi ofan á niðurstöðunni
+    setSaveHint(reason) // lína í gestastikunni
+    // Fyrsta kvittun: gesturinn sér niðurstöðuna í ~2,5 sek og er svo boðið að stofna aðgang til að geyma hana.
+    // Hann getur haldið áfram án aðgangs. (Áður aðeins lína í stikunni: enginn smellti á hana.)
+    if (reason === 'receipt') setTimeout(() => { landingEvent('save_shown'); setShowSaveAcct('receipt') }, 2500)
   }
   const [saveHint, setSaveHint] = useState(null)
   // Gestur samþykkti persónuverndarstefnu með því að ýta á „Prófa án skráningar“ (texti á lendingu) → skrá það.

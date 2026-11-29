@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { supabase } from '../lib/supabaseClient.js'
 import { IconX } from '@tabler/icons-react'
 import GoogleButton from './GoogleButton.jsx'
-import { isInAppBrowser } from '../lib/landing.js'
+import { isInAppBrowser, landingEvent } from '../lib/landing.js'
 import { prepareGuestMerge } from '../lib/guestMerge.js'
 
 // Gestur (nafnlaus innskráning) bætir við netfangi og lykilorði. Sami notandi, sama auðkenni — allir
@@ -19,6 +19,7 @@ export default function SaveAccount({ onClose, onSaved, reason }) {
 
   // Tengja Google-aðgang við prufuaðganginn: sami notandi, allt fylgir. Krefst „manual linking“ í Supabase.
   const saveGoogle = async () => {
+    landingEvent('save_google')
     setError(''); setBusy(true)
     try { localStorage.setItem('tossa.known', '1') } catch {}
     const { error } = await supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo: window.location.origin + '/' } })
@@ -29,6 +30,7 @@ export default function SaveAccount({ onClose, onSaved, reason }) {
   }
 
   const save = async () => {
+    landingEvent('save_email_click')
     setError(''); setInfo('')
     const em = email.trim().toLowerCase()
     if (!em.includes('@')) { setError('Sláðu inn netfang.'); return }
@@ -53,20 +55,22 @@ export default function SaveAccount({ onClose, onSaved, reason }) {
       setBusy(false)
       if (r.error) { setError(r.error.message || 'Ekki tókst að vista lykilorð.'); return }
       try { localStorage.setItem('tossa.known', '1') } catch {}
+      landingEvent('signup_ok'); landingEvent('save_ok')
       onSaved && onSaved()
       return
     }
     // Staðfesting á netfangi er á: lykilorð valið eftir að hlekkurinn er opnaður.
     setBusy(false)
     try { localStorage.setItem('tossa.needPw', '1'); localStorage.setItem('tossa.known', '1') } catch {}
+    landingEvent('signup_ok'); landingEvent('save_confirm_sent')
     setInfo('Við sendum staðfestingarhlekk á ' + em + '. Opnaðu hann í þessum síma og veldu svo lykilorð. Athugaðu ruslpóstinn ef hann skilar sér ekki.')
   }
 
   return (
     <div className="sheet-bg center" onClick={onClose}>
       <div className="modal saveacct" onClick={e => e.stopPropagation()}>
-        <h2>{reason === 'receipt' ? 'Vel gert! Viltu vista þetta?' : reason === 'items' ? 'Listinn er kominn af stað!' : 'Vista aðganginn'} <button className="x" onClick={onClose} aria-label="Loka"><IconX size={20} stroke={1.75} /></button></h2>
-        <p className="saveacct-lead">{nudge ? 'Bættu við netfangi og lykilorði svo þetta glatist ekki og þú getir deilt listanum með heimilinu. Tekur hálfa mínútu og er alveg ókeypis.' : 'Bættu við netfangi og lykilorði svo listarnir þínir og kvittanir glatist ekki og þú getir opnað þá í öðrum tækjum. Alveg ókeypis.'}</p>
+        <h2>{reason === 'receipt' ? 'Kvittunin er lesin. Stofnaðu aðgang til að geyma hana' : reason === 'items' ? 'Listinn er kominn af stað!' : 'Vista aðganginn'} <button className="x" onClick={onClose} aria-label="Loka"><IconX size={20} stroke={1.75} /></button></h2>
+        <p className="saveacct-lead">{reason === 'receipt' ? 'Núna er hún bara geymd í þessum vafra og getur glatast þegar þú lokar honum. Með aðgangi safnast kvittanirnar þínar saman og þú sérð hvert peningarnir fara. Ókeypis og tekur hálfa mínútu.' : nudge ? 'Bættu við netfangi og lykilorði svo þetta glatist ekki og þú getir deilt listanum með heimilinu. Tekur hálfa mínútu og er alveg ókeypis.' : 'Bættu við netfangi og lykilorði svo listarnir þínir og kvittanir glatist ekki og þú getir opnað þá í öðrum tækjum. Alveg ókeypis.'}</p>
         {!isInAppBrowser() && (
           <>
             <GoogleButton onClick={saveGoogle} disabled={busy}>Vista með Google</GoogleButton>
@@ -79,10 +83,10 @@ export default function SaveAccount({ onClose, onSaved, reason }) {
           <input type="checkbox" checked={offers} onChange={e => setOffers(e.target.checked)} />
           <span>Já, sendið mér tölvupóst þegar nýjar herferðir og tilboð byrja (í mesta lagi einu sinni í viku)</span>
         </label>
-        <button className="primary-btn" onClick={save} disabled={busy}>{busy ? '…' : 'Vista'}</button>
+        <button className="primary-btn" onClick={save} disabled={busy}>{busy ? '…' : reason === 'receipt' ? 'Stofna aðgang og geyma kvittunina' : 'Vista'}</button>
         {error && <p className="signin-error">{error}</p>}
         {info && <p className="signin-info">{info}</p>}
-        {nudge && !info && <button className="linklike saveacct-later" onClick={onClose}>Seinna</button>}
+        {nudge && !info && <button className="linklike saveacct-later" onClick={() => { landingEvent('save_skip'); onClose() }}>{reason === 'receipt' ? 'Halda áfram án aðgangs' : 'Seinna'}</button>}
       </div>
     </div>
   )

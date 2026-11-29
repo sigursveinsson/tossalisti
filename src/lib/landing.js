@@ -83,7 +83,12 @@ export function shouldAutoGuest() {
     if (p.has('reset') || p.has('griptu') || p.has('code')) return false
     if (/access_token|refresh_token|error_description/.test(window.location.hash || '')) return false
     if (/^\/(afskra|postlisti)/.test(window.location.pathname)) return false
-    return true
+    // 29.11.2026: skráningarsíðan er aftur við dyrnar (skilaði ~5% nýskráningum; „allir beint inn“ skilaði engri).
+    // Beint inn sem gestur fer aðeins sá sem kemur með erindi: mynd/skanna af lendingarsíðunni, boð á lista,
+    // uppskriftahlekk eða vöru til að setja á lista. Aðrir velja sjálfir „Prófa strax — án skráningar“.
+    if (typeof window !== 'undefined' && window.__tossaScanFile) return true
+    if (localStorage.getItem('tossa.openScan')) return true
+    return p.has('invite') || p.has('uppskrift') || p.has('add')
   } catch { return false }
 }
 

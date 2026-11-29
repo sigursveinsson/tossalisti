@@ -1041,3 +1041,10 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Varaleið: merkið `tossa.lpCam` stendur eftir ef síðan var drepin með myndavélina opna → `lp_cam_reload`, `korfan.camMode=live` og gamla flæðið (`goApp`).
 - Nýir atburðir: `lp_cam_open`, `lp_cam_photo`, `lp_cam_nofile`, `lp_cam_reload`, `lp_scan_file`; í skanna: `scan_cam_tap`, `scan_gallery_tap`, `scan_cam_auto_opened`, `scan_cam_auto_blocked`, `scan_cam_nofile`, `scan_cam_reload`.
 - Óprófað á síma. Opið: opna „Vel gert! Viltu vista þetta?“ sjálfkrafa eftir fyrstu kvittun (ekki samþykkt enn).
+
+## Skráning aftur við dyrnar + skráning eftir fyrstu kvittun 29.11.2026 (bíður deploy)
+- **Reglan „aldrei krefjast innskráningar“ er felld úr gildi að hluta (ákvörðun Sverris 29.11.).** Ástæða: 16.–22.11. skilaði skráningarsíðan við dyrnar um 5% (37 af ~730 FB-gestum); 26.–29.11. („allir beint inn“) 0 af ~115.
+- `shouldAutoGuest` (lib/landing.js): beint inn sem gestur aðeins með erindi — mynd/skanni af lendingarsíðu (`__tossaScanFile`, `tossa.openScan`), `?invite`, `?uppskrift`, `?add`. Aðrir nýir gestir sjá skráningarsíðuna með hlekknum „Prófa strax — án skráningar“.
+- `nudgeSave('receipt')` opnar nú `SaveAccount` einu sinni, 2,5 sek eftir fyrstu vistuðu kvittun gests: „Kvittunin er lesin. Stofnaðu aðgang til að geyma hana“, með „Halda áfram án aðgangs“.
+- Nýir atburðir: `save_shown`, `save_google`, `save_email_click`, `save_ok`, `save_confirm_sent`, `save_skip`.
+- Mat: bera hlutfall nýskráninga saman við ~5% eftir um 300 FB-gesti.
