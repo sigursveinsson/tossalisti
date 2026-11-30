@@ -36,7 +36,7 @@ async function toJpegFile(source, srcW, srcH, rotate, kind) {
   return new File([blob], `kvittun-cam-${kind}-${w}x${h}.jpg`, { type: 'image/jpeg' })
 }
 
-export default function CameraCapture({ onCapture, onPickFile, onClose, title }) {
+export default function CameraCapture({ onCapture, onPickFile, onClose, title, onState }) {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
   const [err, setErr] = useState('')
@@ -66,8 +66,11 @@ export default function CameraCapture({ onCapture, onPickFile, onClose, title })
           try { await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }) } catch {}
         }
         setReady(true)
+        try { onState && onState('ready') } catch {}
       } catch (e) {
-        setErr(e && e.name === 'NotAllowedError' ? 'denied' : 'unavailable')
+        const k = e && e.name === 'NotAllowedError' ? 'denied' : 'unavailable'
+        setErr(k)
+        try { onState && onState(k) } catch {}
       }
     }
     start()
@@ -138,6 +141,7 @@ export default function CameraCapture({ onCapture, onPickFile, onClose, title })
       {err && (
         <div className="cam-err">
           <p>{err === 'denied' ? 'Appið fékk ekki aðgang að myndavélinni. Þú getur leyft hann í stillingum vafrans, eða notað myndavélarforritið.' : 'Myndavélin er ekki tiltæk hér. Notaðu myndavélarforritið í staðinn.'}</p>
+          <button className="add-recipe-btn" onClick={onPickFile}><IconCamera size={19} stroke={1.9} /> Nota myndavél símans</button>
         </div>
       )}
       <div className="cam-bar">

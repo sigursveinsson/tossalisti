@@ -12,7 +12,7 @@ const matchLabel = (p) => {
   return `${p.brand ? p.brand + ' · ' : ''}${p.name} · ${val}`
 }
 import { useBackClose } from '../lib/backstack.js'
-import { landingEvent } from '../lib/landing.js'
+import { landingEvent, inAppPlatform } from '../lib/landing.js'
 import CameraCapture from './CameraCapture.jsx'
 import { hasDocumentScanner, scanDocuments } from '../lib/native.js'
 import { IconAlertTriangle, IconArchive, IconCamera, IconGift, IconShieldCheck, IconX } from '@tabler/icons-react'
@@ -58,7 +58,7 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
   const canCamera = typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
   // Myndataka: 'app' = myndavél símans (bestu gæðin, sjálfgefið) | 'live' = innbyggð myndavél í appinu.
   // Ef síminn slekkur á vafranum á meðan myndavél símans er opin (lítið minni) skiptir App.jsx varanlega í 'live'.
-  const [mode, setMode] = useState(() => { try { return localStorage.getItem('korfan.camMode') || 'app' } catch { return 'app' } })
+  const [mode, setMode] = useState(() => { try { return localStorage.getItem('korfan.camMode') || (inAppPlatform() === 'ios' ? 'live' : 'app') } catch { return 'app' } })
   const setModeP = (m) => { setMode(m); try { localStorage.setItem('korfan.camMode', m) } catch {} }
   const galleryRef = useRef(null)
   const gotFileRef = useRef(false)

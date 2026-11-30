@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import { IconScan, IconCheck, IconCamera } from '@tabler/icons-react'
 import { pageContext, visitorId, isBot } from '../lib/attribution.js'
 import { supabase } from '../lib/supabaseClient.js'
-import { landingEvent, startLandingTracking, isInAppBrowser } from '../lib/landing.js'
+import { landingEvent, startLandingTracking, isInAppBrowser, inAppPlatform } from '../lib/landing.js'
+import CameraCapture from './CameraCapture.jsx'
 import GoogleButton from './GoogleButton.jsx'
 import { DEMO_IMG, DEMO_TOTAL } from '../data/demoReceipt.js'
 
@@ -49,8 +50,24 @@ export default function ScanLanding({ onEnterApp }) {
   // Myndin fer með inn í appið án endurhleðslu og er lesin strax. Áður: síðuskipti → skanni → annar hnappur.
   const camRef = useRef(null)
   const gotFile = useRef(false)
+  // Flæði eftir tæki: í Facebook-/Instagram-vafranum á iPhone drepur síminn stundum síðuna þegar myndavél símans
+  // opnast (annað forrit) og myndin týnist. Þar notum við innbyggðu myndavélina, sem birtist inni á síðunni.
+  // Aðrir (Android, Safari, Chrome) fá myndavél símans: betri myndgæði og engin leyfisbeiðni.
+  const liveFirst = inAppPlatform() === 'ios' && typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+  const [live, setLive] = useState(false)
+  const enterWithFile = (f, ev) => {
+    gotFile.current = true
+    landingEvent(ev)
+    try { localStorage.removeItem('tossa.lpCam'); localStorage.setItem('tossa.welcomed', '1') } catch {}
+    window.__tossaScanFile = f
+    onEnterApp()
+  }
   const startCam = (ev) => {
     landingEvent(ev)
+    if (liveFirst && onEnterApp) { landingEvent('lp_live_open', { once: false }); setLive(true); return }
+    openSystemCam()
+  }
+  const openSystemCam = () => {
     const el = camRef.current
     if (!el || !onEnterApp) { goApp(true); return } // varaleið: gamla flæðið
     landingEvent('lp_cam_open', { once: false })
@@ -70,12 +87,18 @@ export default function ScanLanding({ onEnterApp }) {
     e.target.value = ''
     try { localStorage.removeItem('tossa.lpCam') } catch {}
     if (!f) { landingEvent('lp_cam_nofile', { once: false }); return }
-    gotFile.current = true
-    landingEvent('lp_cam_photo')
-    try { localStorage.setItem('tossa.welcomed', '1') } catch {}
-    window.__tossaScanFile = f
-    onEnterApp()
+    enterWithFile(f, 'lp_cam_photo')
   }
+  // Innbyggða myndavélin (iPhone í Facebook-/Instagram-vafranum). „Nota myndavélarforritið“ og höfnun leyfis
+  // leiða í myndavél símans, svo enginn lendir í blindgötu.
+  const liveCam = live ? (
+    <CameraCapture
+      onCapture={(f) => { setLive(false); enterWithFile(f, 'lp_live_photo') }}
+      onPickFile={() => { setLive(false); landingEvent('lp_live_to_system', { once: false }); openSystemCam() }} // beint í smellinum: símar opna ekki myndavél án smells
+      onClose={() => { setLive(false); landingEvent('lp_live_close', { once: false }) }}
+      onState={(s) => landingEvent('lp_live_' + s)}
+    />
+  ) : null
   // Síminn (eða Facebook-vafrinn) drap síðuna á meðan myndavélin var opin: merkið stendur eftir við endurhleðslu.
   // Þá förum við beint í skanna appsins með innbyggðu myndavélinni, sem lokar ekki síðunni.
   useEffect(() => {
@@ -93,7 +116,14 @@ export default function ScanLanding({ onEnterApp }) {
   const [err, setErr] = useState('')
   const [info, setInfo] = useState('')
 
-  useEffect(() => { landingEvent('lp_view'); return startLandingTracking() }, [])
+  useEffect(() => {
+    landingEvent('lp_view')
+    try {
+      const ua = navigator.userAgent || '', ia = inAppPlatform()
+      landingEvent('lp_plat_' + (ia ? ia + '_inapp' : /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/i.test(ua) ? 'ios' : 'desktop'))
+    } catch {}
+    return startLandingTracking()
+  }, [])
   // Síðuflettingar (gestir á dag í stjórnborðinu): áður taldist aðeins sá sem opnaði appið, svo gestir sem sáu
   // bara lendingarsíðuna vantaði í grafið frá 23.11.
   useEffect(() => {
@@ -176,8 +206,9 @@ export default function ScanLanding({ onEnterApp }) {
         <img src={DEMO_IMG} alt="Kvittun úr Bónus" />
       </div>
       <button className="lp-btn" onClick={() => startCam('lp_try_guest_start')} disabled={phase === 'reading'}><IconCamera size={22} stroke={2} /> Skanna mína kvittun</button>
-      <button className="lp-btn lp-btn-2" onClick={scan} disabled={phase === 'reading'}><IconScan size={20} stroke={2} /> Sjá dæmi fyrst</button>
       <p className="lp-start-note">Ókeypis · engin skráning</p>
+      <button className="lp-later lp-demo-link" onClick={scan} disabled={phase === 'reading'}>Engin kvittun við höndina? Sjá dæmi</button>
+      {liveCam}
       {phase === 'reading' && (
         <div className="lp-wait" role="status">
           <div className="lp-wait-box"><span className="lp-spin" /> Les kvittunina…</div>
@@ -190,6 +221,7 @@ export default function ScanLanding({ onEnterApp }) {
   return (
     <div className="lp lp-res">
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onCamFile} />
+      {liveCam}
       <div className="lp-done"><span className="lp-ok"><IconCheck size={18} stroke={2.6} /></span> Kvittun lesin: Bónus · {kr(DEMO_TOTAL)} · 11 vörur flokkaðar</div>
 
       <h1 className="lp-h1">Svona lítur mánuðurinn út</h1>

@@ -1053,3 +1053,9 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Mælingar 29.–30.11. (4 opnuðu myndavél af lendingarsíðu): 1 fékk kvittun lesna rétt tvisvar en ýtti aldrei á „Vista kvittun“; 2 fóru úr myndavélinni án myndar; hjá 1 drap Facebook-vafrinn á iPhone síðuna (`lp_cam_reload`). `scan_cam_auto_blocked` í öll 5 skiptin: myndavél opnast aldrei án smells.
 - `ReceiptScanner` fær `autoSave` (App: `purchases.length === 0`, þ.e. aðeins FYRSTA kvittun notanda). Standist lesturinn öll próf (≥2 línur, verslun, dagsetning innan 120 daga, samtala > 0, `check.ok === true`, mynd ef krafist, ekki tvítekning) er vistað strax → Bókhald → skráningargluggi hjá gestum. Annars yfirferðarskjár eins og áður.
 - Atburður `scan_autosave`. Toast: „Kvittunin er vistuð. Þú getur breytt henni eða eytt hér í bókhaldinu.“ Óprófað í vafra.
+
+## Flæði eftir tæki + dæmahlekkur 30.11.2026 (bíður deploy)
+- iPhone í Facebook-/Instagram-vafra (`inAppPlatform()==='ios'`): „Skanna mína kvittun“ á lendingarsíðu opnar INNBYGGÐU myndavélina (`CameraCapture`, getUserMedia) svo síðan fari ekki í bakgrunn og verði drepin. Aðrir fá myndavél símans. Höfnun leyfis / „Nota myndavél símans“ → myndavél símans. Sama sjálfgefna regla í `ReceiptScanner` (camMode 'live') ef notandinn hefur ekki valið annað.
+- Atburðir: `lp_plat_{ios_inapp|android_inapp|ios|android|desktop}`, `lp_live_open`, `lp_live_ready`, `lp_live_denied`, `lp_live_unavailable`, `lp_live_photo`, `lp_live_to_system`, `lp_live_close`.
+- „Sjá dæmi fyrst“ er nú textahlekkur undir aðalhnappnum („Engin kvittun við höndina? Sjá dæmi“). Áður völdu flestir dæmið (5 á móti 1 þann 30.11.) og enginn hélt áfram þaðan.
+- Leiðrétting: `lp_cam_reload` (síða drepin) er 1 staðfest tilvik af 4, ekki 2. Óprófað á síma.

@@ -2535,3 +2535,6 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 .lrow2 .ico { background: none; border: 0; color: var(--muted); padding: 6px; border-radius: 8px; flex: none; cursor: pointer; }
 /* Fótur listavalmyndar flæddi út fyrir á mjóum símum (375px) */
 .sheet-legal { flex-wrap: wrap; gap: 6px 14px; }
+
+/* Lendingarsíða: dæmið er hlekkur undir aðalhnappnum, ekki jafngildur hnappur */
+.lp-demo-link { margin-top: 4px; color: var(--muted); font-size: 14px; }
