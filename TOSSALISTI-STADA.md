@@ -1048,3 +1048,8 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - `nudgeSave('receipt')` opnar nú `SaveAccount` einu sinni, 2,5 sek eftir fyrstu vistuðu kvittun gests: „Kvittunin er lesin. Stofnaðu aðgang til að geyma hana“, með „Halda áfram án aðgangs“.
 - Nýir atburðir: `save_shown`, `save_google`, `save_email_click`, `save_ok`, `save_confirm_sent`, `save_skip`.
 - Mat: bera hlutfall nýskráninga saman við ~5% eftir um 300 FB-gesti.
+
+## Sjálfvirk vistun fyrstu kvittunar 30.11.2026 (bíður deploy)
+- Mælingar 29.–30.11. (4 opnuðu myndavél af lendingarsíðu): 1 fékk kvittun lesna rétt tvisvar en ýtti aldrei á „Vista kvittun“; 2 fóru úr myndavélinni án myndar; hjá 1 drap Facebook-vafrinn á iPhone síðuna (`lp_cam_reload`). `scan_cam_auto_blocked` í öll 5 skiptin: myndavél opnast aldrei án smells.
+- `ReceiptScanner` fær `autoSave` (App: `purchases.length === 0`, þ.e. aðeins FYRSTA kvittun notanda). Standist lesturinn öll próf (≥2 línur, verslun, dagsetning innan 120 daga, samtala > 0, `check.ok === true`, mynd ef krafist, ekki tvítekning) er vistað strax → Bókhald → skráningargluggi hjá gestum. Annars yfirferðarskjár eins og áður.
+- Atburður `scan_autosave`. Toast: „Kvittunin er vistuð. Þú getur breytt henni eða eytt hér í bókhaldinu.“ Óprófað í vafra.

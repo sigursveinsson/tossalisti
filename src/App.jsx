@@ -828,7 +828,7 @@ export default function App() {
     disabled: 'Kvittun skráð.',
   }
   // Skrá kvittun beint úr listavalmynd (engin tenging við ákveðinn lista)
-  const scanReceiptMenu = async (purchase) => {
+  const scanReceiptMenu = async (purchase, opts) => {
     const tripList = !demoReceipt && receiptListId ? lists.find(l => l.id === receiptListId) : null
     const r = await store.addPurchase({ ...purchase, list_id: receiptListId || null })
     // Kvittun skönnuð úr innkaupalista (lok búðarferðar): hakaðar vörur hreinsast af listanum — ferðin er búin.
@@ -850,7 +850,7 @@ export default function App() {
     nudgeSave('receipt')
     if (r && r.earned > 0) flash(`+${Math.round(r.earned)} Gríptu stig!${r.rewardNote === 'outside_campaign' ? ' Varan á kvittuninni er utan herferðartímabils, svo aðeins kvittanastig.' : r.rewardNote === 'unverified' ? ' Aðeins kvittanastig — línurnar stemmdu ekki við samtöluna. Skannaðu nær fyrir vörustig.' : ''}`, ['outside_campaign', 'unverified'].includes(r.rewardNote) ? { warn: true } : {})
     else if (r && REWARD_NOTE[r.rewardNote] && r.rewardNote !== 'already' && r.rewardNote !== 'disabled') flash(REWARD_NOTE[r.rewardNote], { warn: true })
-    else flash('Kvittun skráð')
+    else flash(opts && opts.auto ? 'Kvittunin er vistuð. Þú getur breytt henni eða eytt hér í bókhaldinu.' : 'Kvittun skráð')
   }
   const deletePurchase = async (id) => { await store.deletePurchase(id); await loadPurchases() }
   const updatePurchase = async (id, patch) => { await store.updatePurchase(id, patch); await loadPurchases() }
@@ -1389,7 +1389,7 @@ export default function App() {
         />
       )}
 
-      {showReceipt && <ErrorBoundary name="Kvittanaskanninn" onClose={() => { setShowReceipt(false); setReceiptListId(null) }}><ReceiptScanner demo={demoReceipt} initialFile={mailRc ? mailRc.file : null} onRealScan={() => setDemoReceipt(false)} requireImage={!demoReceipt && !!(pilot && pilot.member && rewardsEnabled)} onSave={async (p) => { const m = mailRc && mailRc.m; await scanReceiptMenu(p); if (m) store.finishMailReceipt(m, 'done').catch(() => {}); setMailRc(null) }} onCheckDuplicate={demoReceipt ? null : (p) => store.checkDuplicatePurchase(p)} onClose={() => { setShowReceipt(false); setReceiptListId(null); setDemoReceipt(false); setMailRc(null) }} /></ErrorBoundary>}
+      {showReceipt && <ErrorBoundary name="Kvittanaskanninn" onClose={() => { setShowReceipt(false); setReceiptListId(null) }}><ReceiptScanner demo={demoReceipt} initialFile={mailRc ? mailRc.file : null} onRealScan={() => setDemoReceipt(false)} requireImage={!demoReceipt && !!(pilot && pilot.member && rewardsEnabled)} autoSave={purchases.length === 0} onSave={async (p, o) => { const m = mailRc && mailRc.m; await scanReceiptMenu(p, o); if (m) store.finishMailReceipt(m, 'done').catch(() => {}); setMailRc(null) }} onCheckDuplicate={demoReceipt ? null : (p) => store.checkDuplicatePurchase(p)} onClose={() => { setShowReceipt(false); setReceiptListId(null); setDemoReceipt(false); setMailRc(null) }} /></ErrorBoundary>}
 
       {showBudgetIntro && (
         <BudgetIntro

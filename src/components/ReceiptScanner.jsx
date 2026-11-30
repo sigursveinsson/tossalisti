@@ -36,7 +36,10 @@ const fmtDate = (d) => { try { return new Date(d + 'T00:00:00').toLocaleDateStri
 // Dæmakvittun (sjá data/demoReceipt.js). Sýnidæmið er ALDREI vistað (þetta er ekki kvittun gestsins).
 import { DEMO_STORE, DEMO_DATE, DEMO_IMG, DEMO_ITEMS, DEMO_TOTAL, DEMO_CATS } from '../data/demoReceipt.js'
 // initialFile: kvittun sem barst í tölvupósti (PDF/mynd/texti) — lesin strax, engin myndavél.
-export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRealScan, requireImage = false, demo = false, initialFile = null }) {
+// Sjálfvirk vistun fyrstu kvittunar (autoSave): standist lesturinn öll próf er kvittunin vistuð strax og notandinn
+// lendir í bókhaldinu, án „Vista kvittun“-skrefsins (þar duttu nýir gestir út þótt lesturinn tækist). Annars: yfirferð eins og áður.
+const plausibleDate = (d) => { try { const t = new Date(d + 'T12:00:00Z').getTime(), n = Date.now(); return t <= n + 36 * 3600e3 && t >= n - 120 * 86400e3 } catch { return false } }
+export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRealScan, requireImage = false, demo = false, initialFile = null, autoSave = false }) {
   const fileRef = useRef(null)
   const [phase, setPhase] = useState('capture') // capture | reading | review
   const [progress, setProgress] = useState(0)
@@ -175,6 +178,31 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
       setTotal(res.total != null ? String(res.total) : '')
       try { localStorage.setItem('korfan.scannedOnce', '1') } catch {}
       setScannedOnce(true)
+      // Sjálfvirk vistun: aðeins ef ekkert er að lestrinum (línur, verslun, trúverðug dagsetning, samtala stenst
+      // sannprófun netþjóns), mynd fylgir ef hennar er krafist og kvittunin er ekki þegar til.
+      const lines = (res.items || []).filter(x => x && (x.name || '').trim())
+      const autoOk = autoSave && !demo && !res.failed && lines.length >= 2 && res.total != null && Number(res.total) > 0
+        && (res.store || '').trim() && /^\d{4}-\d{2}-\d{2}$/.test(res.date || '') && plausibleDate(res.date)
+        && res.check && res.check.ok === true && (!requireImage || res.archive)
+      if (autoOk) {
+        const payload = {
+          store: res.store.trim(), purchased_at: res.date, total: Number(res.total),
+          items: lines.map(x => ({ name: x.name.trim(), qty: Number(x.qty) > 0 ? Number(x.qty) : 1, price: x.price == null || x.price === '' ? null : Number(x.price), reward_product_id: x.reward_product_id || null, warranty_until: x.warranty_years ? addYears(res.date, x.warranty_years) : null })),
+          return_until: null, archive: res.archive || null,
+          receipt_no: res.receipt_no || null, register: res.register || null, receipt_time: res.time || null, vat_total: res.vat_total ?? null, scan_id: res.scan_id || null,
+        }
+        try {
+          const existing = onCheckDuplicate ? await onCheckDuplicate(payload) : null
+          if (existing) setDup(existing)
+          else {
+            landingEvent('scan_read_ok'); landingEvent('scan_autosave')
+            await onSave(payload, { auto: true })
+            landingEvent('scan_saved')
+            clearPending(); onClose()
+            return
+          }
+        } catch (e) { /* vistun mistókst: yfirferðarskjárinn með „Vista kvittun“ tekur við */ }
+      }
     } catch (err) {
       lastResRef.current = null
       setItems([]); setFailed('network')
