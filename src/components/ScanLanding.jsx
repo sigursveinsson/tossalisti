@@ -55,6 +55,40 @@ export default function ScanLanding({ onEnterApp }) {
   // Aðrir (Android, Safari, Chrome) fá myndavél símans: betri myndgæði og engin leyfisbeiðni.
   const liveFirst = inAppPlatform() === 'ios' && typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
   const [live, setLive] = useState(false)
+  // Myndavélin brást í Facebook-/Instagram-vafranum (leyfi hafnað eða engin mynd skilaði sér): þá bjóðum við
+  // leið út í Chrome/Safari á SÖMU síðu (/kvittun), þar sem myndavélin virkar. Aðeins eftir að gesturinn reyndi sjálfur.
+  const iaPlat = inAppPlatform() // 'android' | 'ios' | null
+  const [camFail, setCamFail] = useState(false)
+  const [escCopied, setEscCopied] = useState(false)
+  const escUrl = () => {
+    const u = new URL(window.location.href)
+    u.pathname = '/kvittun'; u.hash = ''
+    u.searchParams.delete('fbclid'); u.searchParams.set('esc', '1')
+    return u
+  }
+  const escChrome = () => {
+    landingEvent('lp_esc_click', { once: false })
+    const u = escUrl()
+    window.location.href = 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u.toString().replace('esc=1', 'esc=fail')) + ';end'
+  }
+  const escCopy = async () => {
+    landingEvent('lp_esc_copy', { once: false })
+    const url = escUrl().toString()
+    try { await navigator.clipboard.writeText(url); setEscCopied(true) } catch { window.prompt('Afritaðu hlekkinn og opnaðu hann í Safari:', url) }
+  }
+  const failBox = camFail && iaPlat ? (
+    <div className="lp-camfail" role="status">
+      <b>Myndavélin opnaðist ekki í Facebook-vafranum</b>
+      {iaPlat === 'android' ? (<>
+        <span>Opnaðu síðuna í Chrome. Þar virkar myndavélin.</span>
+        <button className="lp-btn" onClick={escChrome}>Opna í Chrome</button>
+      </>) : (<>
+        <span>Ýttu á ••• efst í horninu og veldu „Opna í ytri vafra“. Eða afritaðu hlekkinn og límdu hann í Safari.</span>
+        <button className="lp-btn lp-btn-2" onClick={escCopy}>{escCopied ? 'Hlekkur afritaður' : 'Afrita hlekk'}</button>
+      </>)}
+      <button className="lp-later" onClick={() => { landingEvent('lp_camfail_retry', { once: false }); openSystemCam() }}>Reyna aftur með myndavél símans</button>
+    </div>
+  ) : null
   const enterWithFile = (f, ev) => {
     gotFile.current = true
     landingEvent(ev)
@@ -77,7 +111,7 @@ export default function ScanLanding({ onEnterApp }) {
     const onVis = () => {
       if (document.visibilityState !== 'visible') return
       document.removeEventListener('visibilitychange', onVis)
-      setTimeout(() => { if (!gotFile.current) { landingEvent('lp_cam_nofile', { once: false }); try { localStorage.removeItem('tossa.lpCam') } catch {} } }, 2500)
+      setTimeout(() => { if (!gotFile.current) { landingEvent('lp_cam_nofile', { once: false }); setCamFail(true); try { localStorage.removeItem('tossa.lpCam') } catch {} } }, 2500)
     }
     document.addEventListener('visibilitychange', onVis)
     try { el.click() } catch { goApp(true) }
@@ -86,7 +120,7 @@ export default function ScanLanding({ onEnterApp }) {
     const f = e.target.files && e.target.files[0]
     e.target.value = ''
     try { localStorage.removeItem('tossa.lpCam') } catch {}
-    if (!f) { landingEvent('lp_cam_nofile', { once: false }); return }
+    if (!f) { landingEvent('lp_cam_nofile', { once: false }); setCamFail(true); return }
     enterWithFile(f, 'lp_cam_photo')
   }
   // Innbyggða myndavélin (iPhone í Facebook-/Instagram-vafranum). „Nota myndavélarforritið“ og höfnun leyfis
@@ -96,7 +130,7 @@ export default function ScanLanding({ onEnterApp }) {
       onCapture={(f) => { setLive(false); enterWithFile(f, 'lp_live_photo') }}
       onPickFile={() => { setLive(false); landingEvent('lp_live_to_system', { once: false }); openSystemCam() }} // beint í smellinum: símar opna ekki myndavél án smells
       onClose={() => { setLive(false); landingEvent('lp_live_close', { once: false }) }}
-      onState={(s) => landingEvent('lp_live_' + s)}
+      onState={(s) => { landingEvent('lp_live_' + s); if (s !== 'ready') { setLive(false); setCamFail(true) } }} // höfnun: ekki skilja gestinn eftir á villuskjá
     />
   ) : null
   // Síminn (eða Facebook-vafrinn) drap síðuna á meðan myndavélin var opin: merkið stendur eftir við endurhleðslu.
@@ -121,6 +155,13 @@ export default function ScanLanding({ onEnterApp }) {
     try {
       const ua = navigator.userAgent || '', ia = inAppPlatform()
       landingEvent('lp_plat_' + (ia ? ia + '_inapp' : /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/i.test(ua) ? 'ios' : 'desktop'))
+      // Kom úr Facebook-vafranum um „Opna í Chrome“ / afritaðan hlekk: skrá og hreinsa merkið úr slóðinni
+      const p = new URLSearchParams(window.location.search), v = p.get('esc')
+      if (v) {
+        landingEvent(v === '1' && !ia ? 'lp_escaped' : 'lp_esc_fail')
+        p.delete('esc'); const q = p.toString()
+        window.history.replaceState(window.history.state, '', window.location.pathname + (q ? '?' + q : '') + window.location.hash)
+      }
     } catch {}
     return startLandingTracking()
   }, [])
@@ -205,9 +246,12 @@ export default function ScanLanding({ onEnterApp }) {
       <div className="lp-receipt">
         <img src={DEMO_IMG} alt="Kvittun úr Bónus" />
       </div>
-      <button className="lp-btn" onClick={() => startCam('lp_try_guest_start')} disabled={phase === 'reading'}><IconCamera size={22} stroke={2} /> Skanna mína kvittun</button>
-      <p className="lp-start-note">Ókeypis · engin skráning</p>
-      <button className="lp-later lp-demo-link" onClick={scan} disabled={phase === 'reading'}>Engin kvittun við höndina? Sjá dæmi</button>
+      {/* 1.12: blái hnappurinn skannar PRUFUKVITTUNINA (virkar alltaf, líka í Facebook-vafranum). Eigin kvittun er
+          aukaleið hér og aðalhnappur á niðurstöðusíðunni. Áður opnaði blái hnappurinn myndavélina og enginn komst í gegn. */}
+      <button className="lp-btn" onClick={scan} disabled={phase === 'reading'}><IconScan size={22} stroke={2} /> Skanna kvittunina</button>
+      <p className="lp-start-note">Prufukvittun · ókeypis · engin skráning</p>
+      <button className="lp-later lp-demo-link" onClick={() => startCam('lp_try_guest_start')} disabled={phase === 'reading'}>Ertu með kvittun við höndina? Skannaðu þína</button>
+      {failBox}
       {liveCam}
       {phase === 'reading' && (
         <div className="lp-wait" role="status">
@@ -256,6 +300,7 @@ export default function ScanLanding({ onEnterApp }) {
         <h2>Prófaðu með þinni kvittun</h2>
         <p>Engin skráning. Taktu mynd og sjáðu þína eigin kvittun flokkaða.</p>
         <button className="lp-btn" onClick={() => startCam('lp_try_guest')}><IconCamera size={21} stroke={2} /> Skanna mína kvittun</button>
+        {failBox}
 
         <div className="lp-remind">
           {remindAt ? (

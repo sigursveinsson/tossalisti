@@ -2538,3 +2538,7 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 
 /* Lendingarsíða: dæmið er hlekkur undir aðalhnappnum, ekki jafngildur hnappur */
 .lp-demo-link { margin-top: 4px; color: var(--muted); font-size: 14px; }
+.lp-camfail { margin-top: 12px; background: #fff7e0; border: 1.5px solid #f0c64a; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; text-align: left; color: #1b2a4a; }
+.lp-camfail b { font-size: 16px; }
+.lp-camfail span { font-size: 14px; line-height: 1.4; }
+.lp-camfail .lp-later { margin-top: 0; color: #1b2a4a; }

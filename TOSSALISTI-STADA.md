@@ -2,6 +2,13 @@
 
 _Uppfært: 10. júní 2026. Þetta skjal er til að opna nýja Cowork-lotu með fullt samhengi — límdu efstu hlutana inn eða vísaðu í skrána._
 
+## Á MINNISLISTA: HEIMILI — DEILA KVITTUNUM, EKKI BARA LISTA (30. nóv 2026) — ÓGERT
+Hugmynd Sverris: notandi stofnar **heimili** og býður maka/fjölskyldu. Þá deilist ekki aðeins innkaupalistinn heldur líka kvittanirnar, og heimilið fær **heildaryfirsýn** yfir útgjöldin (bókhald allra saman).
+Grunnur til: `lists.is_household`, `is_household_member`, `set_household` og kvittanir sýnilegar um heimilislista (migration 28.11). Vantar: viðmót til að stofna heimili, boð „í heimilið“ (ekki bara á lista), sameinað bókhald með „hver keypti“, og orðalag (vinir á lista ≠ heimili).
+
+## HERFERÐ Í LOFTINU: „Kvittun rödd des 2026“ (30. nóv 2026)
+Facebook eingöngu, Ísland, 3.000 kr/dag, 30.11 kl. 22:41 → 7.12 kl. 22:41 (~21.000 kr). Myndband `markadsefni/tossalisti-kvittun-rodd-lokadrog.mp4`. Slóð `/kvittun?utm_source=facebook&utm_campaign=kvittun-rodd-des`. AI-breytingar Meta og Call-hnappur slökkt. Skoða tölur eftir ~300 gesti miðað við ~5% skráningu.
+
 ## GREINING: „KOMA OG FARA STRAX“ (21. nóv 2026, 365 auglýsingagestir á 3 dögum)
 Tími á síðu: <3 sek 37% · 3–10 sek 18% · 10–30 sek 28% · 30+ sek 17%. Nær allir sem prófa eitthvað eru í 30+ hópnum.
 iPhone (Facebook-vafri): ~53% fara innan 3 sek ÓHÁÐ auglýsingu (Android: 8% á kvittanaauglýsingu, 31% á raddauglýsingu). Tilgáta: forhleðsla/óvart-smellir á iPhone — ÓSTAÐFEST.
@@ -1059,3 +1066,22 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Atburðir: `lp_plat_{ios_inapp|android_inapp|ios|android|desktop}`, `lp_live_open`, `lp_live_ready`, `lp_live_denied`, `lp_live_unavailable`, `lp_live_photo`, `lp_live_to_system`, `lp_live_close`.
 - „Sjá dæmi fyrst“ er nú textahlekkur undir aðalhnappnum („Engin kvittun við höndina? Sjá dæmi“). Áður völdu flestir dæmið (5 á móti 1 þann 30.11.) og enginn hélt áfram þaðan.
 - Leiðrétting: `lp_cam_reload` (síða drepin) er 1 staðfest tilvik af 4, ekki 2. Óprófað á síma.
+
+## Vinnuregla: safna breytingum í útgáfur (30.11.2026)
+- Hver Netlify-útgáfa kostar 15 einingar; 117 útgáfur á tímabilinu 7.11.–6.12. kláruðu mánaðarskammtinn (1.000) 28.11. Keyptar 500 í viðbót, 241 eftir 30.11. Nýr skammtur 6.12.
+- Regla: litlum breytingum er safnað saman og beðið um EINA útgáfu þegar pakkinn er tilbúinn. Aðeins brýnar lagfæringar (bilun í lifandi flæði) fara út stakar.
+- Óútgefið 30.11.: innbyggð myndavél fyrir iPhone í Facebook-vafra + dæmahlekkur á lendingarsíðu.
+- Raddauglýsing (kvittanir): formatið ákveðið — rödd 1,1×, lagið óklippt frá byrjun, styrkur lækkaður við 8. sek þegar söngurinn byrjar. Sverrir tekur röddina upp aftur; `markadsefni/video_kvittun_rodd.py` þarf þá nýja tíma (VOICE_OFFSET, VOICE_END_SRC, SCENES).
+
+## Raddauglýsing (kvittanir), samsett rödd 30.11.2026
+- `markadsefni/tossalisti-kvittun-rodd-samsett.mp4` (13,3 sek): upptaka B (lesin hægar) + lokasetningin úr upptöku A. Rödd 1,2×, lagið óklippt frá byrjun, styrkur lækkaður við 8. sek.
+- Samsetning raddar: `ffmpeg -i rodd-kvittun-261130-b.m4a -i rodd-kvittun-261130.m4a -filter_complex "[0:a]atrim=0:12.60,asetpts=N/SR/TB,highpass=f=80,afftdn=nf=-28,deesser=i=0.6:m=0.6:f=0.5:s=o,highshelf=f=6000:g=-6[b];[1:a]atrim=12.99:17.07,asetpts=N/SR/TB,highpass=f=80,afftdn=nf=-28,deesser=i=0.6:m=0.6:f=0.5:s=o,volume=1dB[a];[b][a]acrossfade=d=0.04[o]" -map "[o]" -ar 48000 -ac 1 rodd-kvittun-samsett.wav`
+- Smíði: `python3 video_kvittun_rodd.py tossalisti-kvittun-rodd-samsett.mp4 rodd-kvittun-samsett.wav Smart_Cart_Anthem_90871_Lyria_3_Pro.mp3 hreinsad`
+- Lærdómur: hærri i/m í ffmpeg-deesser hækkar s-toppana; i=0.6:m=0.6 mældist best. Claude heyrir ekki hljóð — Sverrir dæmir.
+
+## Raddauglýsing (kvittanir): lokadrög 30.11.2026
+- `markadsefni/tossalisti-kvittun-rodd-lokadrog.mp4`, 13,7 sek, 1080×1920. Sverrir: „alveg að smella“. Ekki endanlega samþykkt; opið: dósahljóð (lækkað 4 dB við 1,2 kHz, óstaðfest), val á „Tossalisti – ókeypis“ (10 útgáfur í `tossalisti-okeypis-samanburdur.m4a`).
+- Rödd: upptaka D (`rodd-kvittun-261130-d.m4a`, síðasta takan frá 45,75 sek), 1,2×, endar á „Tossalisti. Ókeypis.“ („Prófaðu næstu kvittun“ sleppt). Texti: „Hvert fóru peningarnir í þessum mánuði? Taktu mynd af kvittuninni. Tossalisti les hana fyrir þig og þú sérð nákvæmlega í hvað peningarnir fóru. Tossalisti. Ókeypis.“
+- Lokamynd: „Skannaðu næstu kvittun“ undir hnappinum. Tónlist: lagið óklippt frá byrjun, lækkað við 8. sek undir talinu, lyftist í fullan styrk eftir síðasta orðið og lifir ~3 sek.
+- Smíði: `python3 video_kvittun_rodd.py tossalisti-kvittun-rodd-lokadrog.mp4 rodd-kvittun-261130-d.m4a Smart_Cart_Anthem_90871_Lyria_3_Pro.mp3` (allar stillingar í skriptinu).
+- Eftir fyrir herferð: dagsfjárhæð og tímabil (Sverrir), ein app-útgáfa (iPhone-myndavél + dæmahlekkur), hlekkur `tossalisti.is/kvittun?utm_source=facebook&utm_campaign=kvittun-rodd-des`, Meta-auðkenning fyrir 4.12.

@@ -136,16 +136,57 @@ def scene_d(t):
     p3 = prog(t, 1.65, 0.5); f = F("pb", 58); tx = "Ókeypis · tossalisti.is"; wd = c.tw(tx, f); sc = 0.9 + 0.1*p3
     w_ = (wd+110)*sc; h_ = 124*sc
     c.rr(W/2-w_/2, 1250-h_/2, w_, h_, h_/2, fill=mix(NAVY, GOLD, p3)); c.t(W/2, 1252, tx, f, mix(NAVY, INK, p3), "mm")
+    # Hvatning í lokin sem texti (röddin endar á „Ókeypis.“)
+    p4 = prog(t, 2.05, 0.5)
+    c.t(W/2, 1420 + (1-p4)*18, "Skannaðu næstu kvittun", F("pb", 62), mix(NAVY, WHITE, p4), "mm")
     return c
 
 # Bráðabirgðatímasetning: stillt eftir upptökunni þegar hún kemur
-SCENES = [(scene_a, 2.6), (scene_b, 3.6), (scene_c, 4.2), (scene_d, 3.6)]
+# Stillt eftir upptöku 30.11.2026 (Tal 261130_204341.m4a). Talið byrjar 3,06 sek inn í skrána; VOICE_OFFSET klippir
+# þögnina framan af svo röddin byrji 0,3 sek inn í myndbandið. Tímar í myndbandi:
+#   A 0,30–1,74 „Hvert fóru peningarnir í þessum mánuði?“
+#   B 2,33–3,37 „Taktu mynd af kvittuninni.“ · 3,84–5,31 „Tossalisti les hana fyrir þig.“
+#   C 6,10–8,22 „Þú sérð nákvæmlega í hvað peningarnir fóru.“ · 8,81–9,89 „Flokkað fyrir þig.“
+#   D 10,63 „Tossalisti.“ · 11,67 „Ókeypis.“ · 12,77–13,81 „Prófaðu með næstu kvittun.“
+# TEMPO: röddin er spiluð 1,2× hraðar (eins og í raddauglýsingunni 18.11.) og myndin fylgir á sama hraða.
+# Tímarnir hér að ofan eru fyrir hraðabreytingu; deildu með TEMPO til að fá tíma í lokamyndbandinu.
+# SAMSETT RÖDD (30.11.): rodd-kvittun-samsett.wav = upptaka B fram að 12,60 sek + lokasetningin úr upptöku A
+# („Tossalisti. Ókeypis. Prófaðu með næstu kvittun.“, A frá 12,99 sek), því endirinn var skýrari þar. B-hlutinn er með
+# sterkari s-síu (hátíðnilækkun), A-endinn með mildu síunni. Búin til með ffmpeg-skipuninni í TOSSALISTI-STADA.md.
+VOICE_OFFSET = 45.45    # upptaka D (Tal 261130_220741), síðasta takan: talið byrjar 45,75. (C6: 96.60 · B: 1.36 · A: 2.76)
+TEMPO = 1.2             # upptaka D er lesin hægar (fyrsta setning 1,95 sek), eins og B
+# 30.11.: enn heyrðist „sss“, mest í lokasetningunum. ATH: hærri i/m í deesser HÆKKAR toppana (mælt: i=1 → −16,5 dB,
+# i=0,6:m=0,6 → −20,3 dB). Best mældist i=0,6:m=0,6 + hátíðnilækkun yfir 6 kHz (−24 dB toppar; án síu −10,5 dB).
+# 30.11.: „dósahljóð“ í upptöku D — hún er 4,6 dB hærri en upptaka A á 1,0–1,4 kHz (nefhljómur). Lækkað þar um 4 dB.
+DEESS = "equalizer=f=1200:t=q:w=1.4:g=-4,deesser=i=0.6:m=0.6:f=0.5:s=o,highshelf=f=6000:g=-3,"
+# Tónlist: lagið óklippt frá byrjun. Intróið (0–8 sek) er lágt í laginu sjálfu og fær háan styrk; við 8. sek
+# verður lagið ~14 dB hærra (söngurinn byrjar), svo styrkurinn er lækkaður þar og liggur undir röddinni.
+# Eftir síðasta orðið (VOICE_END) lyftist tónlistin aðeins og dofnar svo út.
+MUSIC_INTRO_VOL = 0.85
+MUSIC_BODY_VOL = 0.17
+MUSIC_TAIL_VOL = 0.70   # eftir síðasta orðið kemur lagið (með söng) inn af fullum krafti
+MUSIC_LOUD_AT = 7.9
+# Prófun 30.11.: tónlistin dofnar út rétt áður en söngurinn byrjar (8. sek), svo lokakaflinn er aðeins rödd. None = lagið heldur áfram undir.
+MUSIC_STOP_AT = None    # Sverrir valdi 30.11.: lagið heldur áfram undir (7.85 = dofnar út fyrir sönginn)
+MUSIC_STOP_FADE = 0.6
+VOICE_END_SRC = 57.05   # upptaka D: endar á „Ókeypis.“ — „Prófaðu næstu kvittun“ (57,91–58,71) er sleppt
+# Upptaka B, tímar í upptöku mínus VOICE_OFFSET: A 0,30–2,40 · B 3,11–4,34 og 4,88–6,47 · C 7,10–9,22 og 9,71–10,77 · D 11,64 / 12,63 / 13,80–14,79
+# Senuskil þar: 2,75 · 6,78 · 10,85 · lok 16,0 → deilt með TEMPO. (Upptaka A: 1.85, 3.33, 3.86, 4.60)
+# Nýr texti (30.11.): „Hvert fóru peningarnir í þessum mánuði? / Taktu mynd af kvittuninni. Tossalisti les hana fyrir þig /
+# og þú sérð nákvæmlega í hvað peningarnir fóru. / Tossalisti. Ókeypis. Prófaðu næstu kvittun.“
+# Taka C2, tímar mínus VOICE_OFFSET: 0,30–1,95 · 2,71–3,83 · 4,48–5,87 · 6,49–8,57 · 9,73 / 10,62 / 11,77–12,64. Senuskil 2,33 · 6,00 · 8,90 · lok 13,85.
+# Taka C6, tímar mínus VOICE_OFFSET: 0,30–1,90 · 3,22–4,31 · 5,11–6,37 · 7,14–9,13 · 10,11 / 11,19 / 12,44–13,23. Senuskil 2,56 · 6,70 · 9,25 · lok 14,43.
+# Upptaka D, tímar mínus VOICE_OFFSET: 0,30–2,25 · 3,19–4,37 · 5,10–6,52 · 7,24–9,21 · 10,10 / 11,07 / 12,46–13,26. Senuskil 2,72 · 6,65 · 9,25 · lok 14,46.
+SCENES = [(scene_a, 2.27), (scene_b, 3.28), (scene_c, 2.17), (scene_d, 5.96)]  # lokasenan lengd um 3 sek svo lagið fái að lifa eftir „Ókeypis.“
 XF = 0.3
 def render(fn, t): return fn(t).im.reduce(S)
 
 if __name__ == '__main__':
     out = sys.argv[1]
     voice = sys.argv[2] if len(sys.argv) > 2 else None
+    music = sys.argv[3] if len(sys.argv) > 3 else None
+    # 4. viðfang „hreinsad“: röddin er þegar hreinsuð og samsett (t.d. rodd-kvittun-samsett.wav) — aðeins hraði og hljóðstyrkur hér
+    pre = len(sys.argv) > 4 and sys.argv[4] == 'hreinsad'
     tmp = out + '.video.mp4' if voice else out
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", "-movflags", "+faststart", tmp], stdin=subprocess.PIPE)
@@ -155,12 +196,34 @@ if __name__ == '__main__':
         nf = int(dur*FPS)
         for i in range(nf):
             t = i / FPS
-            fr = render(fn, t)
+            fr = render(fn, t * TEMPO)  # myndin á sama hraða og röddin
             rem = dur - t
             if nxt is not None and rem < XF: fr = Image.blend(fr, nxt, 1 - rem/XF)
             ff.stdin.write(fr.tobytes()); total += 1
         print("scene", si, "done", total, flush=True)
     ff.stdin.close(); ff.wait()
     if voice:
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-i", voice, "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-af", "loudnorm=I=-16:TP=-1.5", "-shortest", out], check=True)
+        total = sum(d for _, d in SCENES)
+        # Rödd: klippt framan af, suð deyft, hraðað (TEMPO), hljóðstyrkur jafnaður. Tónlist (valfrjáls): lágt undir, dofnar út í lokin.
+        # DEESS mildar hvöss s-hljóð (toppar á 5,5–10 kHz voru aðeins 9 dB undir hámarki í upptökunni 30.11.). "" = slökkt.
+        vlen = VOICE_END_SRC - VOICE_OFFSET + 0.30   # röddin klippt rétt eftir síðasta orð (smellir og næsta taka aftar í upptökunni)
+        cut = f"atrim=0:{vlen:.2f},afade=t=out:st={vlen-0.12:.2f}:d=0.12,"
+        vchain = (f"{cut}atempo={TEMPO},loudnorm=I=-16:TP=-1.5,afade=t=in:d=0.04,apad" if pre
+                  else f"{cut}highpass=f=80,afftdn=nr=8:nf=-35,{DEESS}atempo={TEMPO},loudnorm=I=-16:TP=-1.5,afade=t=in:d=0.04,apad")
+        vend = (VOICE_END_SRC - VOICE_OFFSET) / TEMPO
+        if music:
+            if MUSIC_STOP_AT:
+                mchain = (f"[2:a]atrim=0:{MUSIC_STOP_AT},volume={MUSIC_INTRO_VOL},afade=t=in:st=0:d=0.2,"
+                          f"afade=t=out:st={MUSIC_STOP_AT-MUSIC_STOP_FADE:.2f}:d={MUSIC_STOP_FADE},apad[m];")
+            else:
+                mchain = (f"[2:a]atrim=0:{total},volume='if(lt(t,{MUSIC_LOUD_AT}),{MUSIC_INTRO_VOL},if(lt(t,{MUSIC_LOUD_AT+0.15}),{MUSIC_INTRO_VOL}-(t-{MUSIC_LOUD_AT})/0.15*{MUSIC_INTRO_VOL-MUSIC_BODY_VOL:.3f},"
+                          f"if(lt(t,{vend:.2f}),{MUSIC_BODY_VOL},if(lt(t,{vend+0.5:.2f}),{MUSIC_BODY_VOL}+(t-{vend:.2f})/0.5*{MUSIC_TAIL_VOL-MUSIC_BODY_VOL:.3f},{MUSIC_TAIL_VOL}))))':eval=frame,"
+                          f"afade=t=in:st=0:d=0.2,afade=t=out:st={total-1.2:.2f}:d=1.2[m];")
+            fc = (f"[1:a]{vchain}[v];" + mchain +
+                  f"[v][m]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.79:level=disabled[a]")
+            cmd = ["ffmpeg", "-v", "error", "-y", "-i", tmp, "-ss", str(VOICE_OFFSET), "-i", voice, "-i", music,
+                   "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", str(total), out]
+        else:
+            cmd = ["ffmpeg", "-v", "error", "-y", "-i", tmp, "-ss", str(VOICE_OFFSET), "-i", voice, "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-af", vchain, "-t", str(total), out]
+        subprocess.run(cmd, check=True)
         os.remove(tmp)
