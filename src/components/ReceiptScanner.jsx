@@ -160,10 +160,16 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
   const [shareState, setShareState] = useState(null) // null | 'busy' | 'sent' | 'err'
   const [isAdminU, setIsAdminU] = useState(false)
   useEffect(() => { amAdminCached().then(setIsAdminU).catch(() => {}) }, [])
+  // Löng kvittun á einni mynd: há og mjó mynd (hæð ≥ 2,2× breidd) eða ≥ 12 lesnar línur. Sett eftir hvern lestur.
+  const [tall, setTall] = useState(false)
   const handleFile = async (input) => {
     lastInputRef.current = input
     setCamera(false)
     setPhase('reading'); setProgress(0)
+    setTall(false)
+    if (!Array.isArray(input) && input && /^image\//.test(input.type || '') && typeof createImageBitmap === 'function') {
+      createImageBitmap(input).then((b) => { setTall(b.height / Math.max(1, b.width) >= 2.2); try { b.close() } catch {} }).catch(() => {})
+    }
     try {
       const prods = await matchRef.current
       const res = await parseReceipt(input, setProgress, prods)
@@ -212,6 +218,12 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
     setMulti(false); setParts([])
     setPhase('review')
   }
+
+  // Stinga upp á „Taka í hlutum“: ein mynd (ekki hlutar, ekki PDF/texti), kvittunin löng og lesturinn stóðst ekki
+  const lastIn = lastInputRef.current
+  const singleShot = !demo && !!lastIn && !Array.isArray(lastIn) && /^image\//.test(lastIn.type || 'image/')
+  const longSuggest = phase === 'review' && singleShot && (failed === 'blurry' || !!(scanCheck && scanCheck.ok === false)) && (tall || items.length >= 12 || failed === 'blurry')
+  useEffect(() => { if (longSuggest) landingEvent('scan_long_suggest', { once: false }) }, [longSuggest])
 
   // Kvittun úr tölvupósti: lesin strax þegar glugginn opnast
   const initRead = useRef(false)
@@ -371,7 +383,16 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
             {items.length === 0 && !failed && <p className="muted-p">Engar línur lásust — bættu þeim við handvirkt.</p>}
             {items.length === 0 && failed !== 'nolines' && <button className={['blurry', 'empty', 'decode'].includes(failed) ? 'add-recipe-btn' : 'ghost-btn receipt-rescan'} onClick={() => { setFailed(null); setMulti(false); setPhase('capture'); openCamera() }}><IconCamera size={16} stroke={1.9} /> {['blurry', 'empty', 'decode'].includes(failed) ? 'Taka nýja mynd' : 'Skanna aftur'}</button>}
             {items.length === 0 && failed === 'nolines' && <button className="ghost-btn receipt-rescan" onClick={() => { setFailed(null); setMulti(false); setPhase('capture'); openCamera() }}><IconCamera size={16} stroke={1.9} /> Taka aðra mynd (ef vörulínur eiga að sjást)</button>}
-            {failed !== 'nolines' && (failed === 'blurry' || (scanCheck && scanCheck.ok === false)) && <button className="ghost-btn receipt-rescan" onClick={startMulti}>Taka kvittunina í hlutum (betra fyrir langar kvittanir)</button>}
+            {/* Löng kvittun tekin á eina mynd og lesturinn stóðst ekki: stinga skýrt upp á „Taka í hlutum“ (2.12.2026).
+                Aðeins ~1 af 30 notaði hnappinn sjálfur, en 20+ lína kvittanir stóðust sannprófun í aðeins 62% tilvika. */}
+            {failed !== 'nolines' && longSuggest && (
+              <div className="receipt-long">
+                <b>Þetta er löng kvittun</b>
+                <span>Á einni mynd verða stafirnir of smáir til að lesa allar línurnar rétt. Taktu hana í 2–4 hlutum, ofan frá og niður. Hlutarnir mega skarast.</span>
+                <button className="add-recipe-btn" onClick={() => { landingEvent('scan_long_multi', { once: false }); startMulti() }}><IconCamera size={18} stroke={1.9} /> Taka kvittunina í hlutum</button>
+              </div>
+            )}
+            {failed !== 'nolines' && !longSuggest && (failed === 'blurry' || (scanCheck && scanCheck.ok === false)) && <button className="ghost-btn receipt-rescan" onClick={startMulti}>Taka kvittunina í hlutum (betra fyrir langar kvittanir)</button>}
             {!demo && !isAdminU && lastResRef.current && ['blurry', 'empty', 'unverified', 'mismatch'].includes(reviewReason(lastResRef.current)) && (
               <div className="rc-share">
                 {shareState === 'sent'

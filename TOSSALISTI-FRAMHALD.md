@@ -41,7 +41,7 @@ Límdu þetta í nýjan þráð (eða segðu „lestu TOSSALISTI-FRAMHALD.md og 
 
 - **Heimili eða deildur listi.** Kvittanir sem eru skannaðar út frá sameiginlegum lista sjást hjá öllum meðlimum (verslun, upphæð, vörur, mynd). Það á ekki við um vini. Tillaga: kvittanir alltaf einkamál nema eigandi merki listann sem „heimilislista". Snertir í dag 5 kvittanir á einum lista. Sverrir á eftir að svara, og eftir að segja á hvaða skjá Eva sá „tillögur" frá honum.
 - **Einnota boðshlekkir** í póstboðum (núna margnota í 30 daga).
-- **Dreifimiði (A6)** í búðir með QR-kóða og prufukvittun. Skissa sýnd. Ef haldið er áfram: prenthæft PDF með alvöru QR-kóða (`?skanna=1` + `utm_source=midi`), og appið þarf að þekkja prufukvittunina svo hún mengi ekki gögnin.
+- **Dreifimiði (A6), drög 2.12:** `markadsefni/dreifimidi/` (A6 PDF, 4 á A4 PDF, forskoðun PNG, HTML-frumrit). QR → `https://tossalisti.is/kvittun?utm_source=midi&utm_medium=prent&utm_campaign=dreifimidi`. Mæling: pageviews.utm_campaign = `dreifimidi` (source verður `other`; utm_source er ekki vistað í pageviews). Engin prufukvittun á miðanum, svo hún mengar ekki gögn. Bíður yfirlestrar Sverris.
 - **Póstur til 7 óvirkra** sem samþykktu póst en hafa aldrei skannað. Drög ekki skrifuð.
 - **Ólagað úr UX-yfirferð:** dæmakvittunin er blindgata (42 opnuðu, 2 fóru í alvöru skönnun); „Kaupa seinna" og „Óskalisti" taka pláss efst á Heim en eru nánast ónotuð; listinn lendir undir „Fleiri algengar vörur".
 
