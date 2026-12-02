@@ -58,7 +58,8 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
   const canCamera = typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
   // Myndataka: 'app' = myndavél símans (bestu gæðin, sjálfgefið) | 'live' = innbyggð myndavél í appinu.
   // Ef síminn slekkur á vafranum á meðan myndavél símans er opin (lítið minni) skiptir App.jsx varanlega í 'live'.
-  const [mode, setMode] = useState(() => { try { return localStorage.getItem('korfan.camMode') || (inAppPlatform() === 'ios' ? 'live' : 'app') } catch { return 'app' } })
+  // 2.12: líka 'app' í Facebook-vafranum á iPhone (áður 'live'): innbyggða myndavélin þarf leyfi sem vafrinn hafnar oft.
+  const [mode, setMode] = useState(() => { try { return localStorage.getItem('korfan.camMode') || 'app' } catch { return 'app' } })
   const setModeP = (m) => { setMode(m); try { localStorage.setItem('korfan.camMode', m) } catch {} }
   const galleryRef = useRef(null)
   const gotFileRef = useRef(false)
@@ -325,7 +326,9 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
               </div>
             </details>
             <div className="rc-demo-cta"><b>Ertu með kvittun í vasanum eða veskinu?</b> Prófaðu með henni — það tekur hálfa mínútu.</div>
-            <button className="add-recipe-btn" onClick={() => { landingEvent('scan_demo_to_real'); onRealScan && onRealScan(); setMulti(false); setPhase('capture'); openCamera() }}><IconCamera size={19} stroke={1.9} /> Skanna mína kvittun</button>
+            <button className="add-recipe-btn" onClick={() => { landingEvent('scan_demo_to_real'); onRealScan && onRealScan(); setMulti(false); setPhase('capture'); openCamera() }}><IconCamera size={19} stroke={1.9} /> Taka mynd af minni kvittun</button>
+            {/* 2.12: myndasafnið þarf ekkert myndavélarleyfi, virkar líka í Facebook-vafranum */}
+            <button className="ghost-btn receipt-alt" onClick={() => { landingEvent('scan_demo_to_gallery'); onRealScan && onRealScan(); setMulti(false); setPhase('capture'); galleryRef.current && galleryRef.current.click() }}>Velja mynd úr myndasafni</button>
             <button className="ghost-btn receipt-alt" onClick={onClose}>Loka</button>
             <p className="muted-p rc-demo-foot">Sýnidæmið vistast ekki.</p>
           </div>

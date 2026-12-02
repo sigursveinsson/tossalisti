@@ -159,7 +159,7 @@ export default function ReceiptsView({ purchases = [], currentUserId, onClose, o
         ) : (<>
           <h2><span className="h2-ico"><IconReceipt size={20} stroke={1.75} /></span>Kvittanir & ábyrgðir <button className="x" onClick={onClose} aria-label="Loka"><IconX size={20} stroke={1.75} /></button></h2>
           <div className="rc-search"><IconSearch size={17} stroke={1.75} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Leita — t.d. „ryksuga“ eða „Elko“" /></div>
-          {onReadMail && !q && <MailReceipts onRead={onReadMail} isGuest={isGuest} />}
+          {onReadMail && !q && <MailReceipts onRead={onReadMail} onAutoOn={() => onChanged && onChanged()} isGuest={isGuest} />}
 
           {warranties.length > 0 && (<>
             <div className="modal-label">Ábyrgðir í gildi</div>

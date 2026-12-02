@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { IconMailForward, IconCopy, IconCheck, IconFileTypePdf, IconMail, IconPhoto } from '@tabler/icons-react'
 import { store } from '../lib/store.js'
 import { landingEvent } from '../lib/landing.js'
+import { runMailAuto } from '../lib/mailAuto.js'
 
 // Áframsendar kvittanir: netfang notandans + kvittanir sem bíða þess að vera lesnar inn.
 // Notandinn áframsendir t.d. PDF-reikning frá ELKO á <tóki>@kvittun.tossalisti.is; hér opnar hann hana
@@ -12,7 +13,7 @@ const getDomain = () => (_domain ? Promise.resolve(_domain) : store.inboundDomai
 const when = (iso) => { try { const d = new Date(iso); return d.getDate() + '.' + (d.getMonth() + 1) + '.' } catch { return '' } }
 const clean = (s) => String(s || '').replace(/^\s*((fwd?|fw|áfram|tr|wg)\s*:\s*)+/i, '').trim()
 
-export default function MailReceipts({ onRead, isGuest = false, compact = false }) {
+export default function MailReceipts({ onRead, onAutoOn, isGuest = false, compact = false }) {
   const [token, setToken] = useState(null)
   const [pending, setPending] = useState([])
   const [copied, setCopied] = useState(false)
@@ -21,6 +22,18 @@ export default function MailReceipts({ onRead, isGuest = false, compact = false 
   const [editing, setEditing] = useState(false)
   const [alias, setAlias] = useState('')
   const [show, setShow] = useState(false) // sýna afgreiðslufólki
+  const [auto, setAuto] = useState(false) // setja kvittanir sjálfkrafa í bókhaldið (receipt_mail.auto_read)
+  useEffect(() => { if (!isGuest) store.mailAuto().then(setAuto).catch(() => {}) }, [isGuest])
+  const toggleAuto = async () => {
+    const next = !auto
+    setAuto(next)
+    try {
+      await store.setMailAuto(next); landingEvent(next ? 'mail_auto_on' : 'mail_auto_off', { once: false })
+      // Kveikt: lesa strax það sem bíður, svo notandinn sjái áhrifin
+      if (next) runMailAuto().then((r) => { load(); if (r && onAutoOn) onAutoOn(r) }).catch(() => {})
+    }
+    catch { setAuto(!next); alert('Tókst ekki að breyta stillingunni. Reyndu aftur.') }
+  }
 
   const [domain, setDomain] = useState(_domain || '')
   const load = () => store.listMailReceipts().then(setPending).catch(() => {})
@@ -111,6 +124,13 @@ export default function MailReceipts({ onRead, isGuest = false, compact = false 
                 <button className="mailrc-more" onClick={() => setOpen(o => !o)}>{open ? 'Fela' : 'Hvernig virkar þetta?'}</button>
               </span>
             )}
+            {addr && (
+              <label className="mailrc-auto">
+                <input type="checkbox" checked={auto} onChange={toggleAuto} />
+                <span><b>Setja kvittanir sjálfkrafa í bókhaldið</b>
+                  <small>{auto ? 'Kvittanir sem lesast rétt fara beint í bókhaldið þegar þú opnar appið. Þær sem lesast ekki rétt bíða hér eftir staðfestingu.' : 'Annars bíður hver kvittun hér þar til þú ýtir á „Lesa inn“.'}</small></span>
+              </label>
+            )}
             {editing && (
               <span className="mailrc-alias">
                 <input value={alias} onChange={e => setAlias(e.target.value.toLowerCase().replace(/[^a-záðéíóúýþæö0-9]/g, '').slice(0, 14))} placeholder="t.d. sigga" maxLength={14} autoFocus />
@@ -122,6 +142,7 @@ export default function MailReceipts({ onRead, isGuest = false, compact = false 
               <div className="mailrc-help">
                 <p><b>Í búðinni:</b> þegar þú ert spurð(ur) hvort þú viljir kvittunina í tölvupósti (t.d. í ELKO), gefðu upp þetta netfang. Kvittunin kemur beint hingað.</p>
                 <p><b>Heima:</b> áframsendu PDF-reikninga og kvittanir úr netverslunum á netfangið. Vistaðu það sem tengilið, t.d. „Tossalisti kvittanir“.</p>
+                <p><b>Margar í einu:</b> þú getur sent allt að 10 myndir eða PDF-skjöl í einum pósti; hver verður sér kvittun. Ein mynd á hverja kvittun.</p>
                 <p>Stafirnir þrír aftast gera netfangið þitt einstakt. Aðeins þú sérð það sem berst. Fáirðu ruslpóst á það geturðu <button className="linklike" onClick={reset}>búið til nýtt netfang</button>.</p>
               </div>
             )}

@@ -462,6 +462,8 @@ const local = {
   async removeMember() { throw new Error('local') },
   async setHousehold() { throw new Error('local') },
   async myHousehold() { return [] },
+  async mailAuto() { return false },
+  async setMailAuto() { throw new Error('local') },
   async createHousehold() { throw new Error('local') },
   async setShareReceipts() { throw new Error('local') },
   async guestMergeToken() { return null },
@@ -921,6 +923,9 @@ const cloud = {
     if (error) throw error
     return data || null
   },
+  // Sjálfvirkur innlestur kvittana úr tölvupósti (stilling notanda, sjálfgefið slökkt)
+  async mailAuto() { const { data, error } = await supabase.rpc('mail_auto_get'); if (error) return false; return !!data },
+  async setMailAuto(on) { const { error } = await supabase.rpc('mail_auto_set', { p_on: !!on }); if (error) throw error; return !!on },
   async listMailReceipts() {
     const { data, error } = await supabase.from('mail_receipts').select('id,subject,from_addr,path,mime,filename,created_at')
       .eq('status', 'new').not('path', 'is', null).order('created_at', { ascending: false }).limit(30)

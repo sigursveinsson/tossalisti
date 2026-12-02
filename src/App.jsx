@@ -65,6 +65,7 @@ import Inbox from './components/Inbox.jsx'
 import KronanConnect from './components/KronanConnect.jsx'
 import { shouldAutoGuest, landingEvent, startAppTracking, shouldEscape, noteEscaped, escapeTarget, androidIntentUrl } from './lib/landing.js'
 import { celebrate, celebrateLevelUp } from './lib/celebrate.js'
+import { runMailAuto } from './lib/mailAuto.js'
 import { totalPoints, levelFor } from './lib/gamify.js'
 
 export default function App() {
@@ -316,6 +317,28 @@ export default function App() {
     if (isCloud && !session) return
     loadPurchases()
     loadHousehold()
+  }, [session])
+  // Kvittanir úr tölvupósti: ef notandinn hefur kveikt á sjálfvirkum innlestri eru þær lesnar við opnun og þegar
+  // appið kemur aftur í forgrunn (mest á 2 mín. fresti). Þær sem lesast rétt fara beint í bókhaldið.
+  useEffect(() => {
+    if (!isCloud || !session || session.user?.is_anonymous) return
+    let last = 0
+    const go = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 120000) return
+      last = Date.now()
+      runMailAuto().then((r) => {
+        if (!r || !(r.saved || r.duplicates)) return
+        loadPurchases(); loadMyRewards()
+        const parts = []
+        if (r.saved) parts.push(r.saved === 1 ? '1 kvittun úr tölvupósti fór í bókhaldið' : r.saved + ' kvittanir úr tölvupósti fóru í bókhaldið')
+        if (r.waiting) parts.push(r.waiting === 1 ? '1 bíður staðfestingar' : r.waiting + ' bíða staðfestingar')
+        flash(parts.join(' · ') || 'Kvittanir úr tölvupósti yfirfarnar', { ms: 5000 })
+        landingEvent('mail_auto_saved', { once: false })
+      }).catch(() => {})
+    }
+    const t = setTimeout(go, 3000) // leyfa appinu að hlaðast fyrst
+    document.addEventListener('visibilitychange', go)
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', go) }
   }, [session])
 
   // Altækar app-stillingar (t.d. kostaðar auglýsingar — stýrt af admin, sjálfgefið slökkt)

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { IconScan, IconCheck, IconCamera } from '@tabler/icons-react'
+import { IconScan, IconCheck, IconCamera, IconPhoto } from '@tabler/icons-react'
 import { pageContext, visitorId, isBot } from '../lib/attribution.js'
 import { supabase } from '../lib/supabaseClient.js'
 import { landingEvent, startLandingTracking, isInAppBrowser, inAppPlatform } from '../lib/landing.js'
@@ -53,7 +53,9 @@ export default function ScanLanding({ onEnterApp }) {
   // Flæði eftir tæki: í Facebook-/Instagram-vafranum á iPhone drepur síminn stundum síðuna þegar myndavél símans
   // opnast (annað forrit) og myndin týnist. Þar notum við innbyggðu myndavélina, sem birtist inni á síðunni.
   // Aðrir (Android, Safari, Chrome) fá myndavél símans: betri myndgæði og engin leyfisbeiðni.
-  const liveFirst = inAppPlatform() === 'ios' && typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+  // 2.12: SLÖKKT. Innbyggða myndavélin þarf myndavélarleyfi sem Facebook-vafrinn hafnar oft (lp_live_denied 2 af 3
+  // 1.–2.12.). Nú fá allir myndavél símans („Taka mynd“) eða myndasafnið („Velja úr safni“): ekkert leyfi á síðunni.
+  const liveFirst = false
   const [live, setLive] = useState(false)
   // Myndavélin brást í Facebook-/Instagram-vafranum (leyfi hafnað eða engin mynd skilaði sér): þá bjóðum við
   // leið út í Chrome/Safari á SÖMU síðu (/kvittun), þar sem myndavélin virkar. Aðeins eftir að gesturinn reyndi sjálfur.
@@ -76,16 +78,48 @@ export default function ScanLanding({ onEnterApp }) {
     const url = escUrl().toString()
     try { await navigator.clipboard.writeText(url); setEscCopied(true) } catch { window.prompt('Afritaðu hlekkinn og opnaðu hann í Safari:', url) }
   }
+  // „Sendu mér hlekk“: tölvupóstur með hlekk sem opnar skannann (í venjulegum vafra, þar sem myndavélin virkar).
+  // Notar sömu áminningatöflu (scan_reminders) með tímanum 'nu': netþjónninn sendir strax.
+  const [lmEmail, setLmEmail] = useState('')
+  const [lmState, setLmState] = useState('') // '' | busy | ok | err | bad
+  const sendLink = async () => {
+    const em = lmEmail.trim().toLowerCase()
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(em)) { setLmState('bad'); return }
+    setLmState('busy'); landingEvent('lp_link_click', { once: false })
+    let source = null
+    try { source = pageContext().source || null } catch {}
+    const { error } = await supabase.rpc('request_scan_reminder', { p_email: em, p_when: 'nu', p_visitor: visitorId(), p_source: source })
+    if (error) { landingEvent('lp_link_err', { once: false }); setLmState('err'); return }
+    landingEvent('lp_link_ok'); setLmState('ok')
+  }
+  const linkBox = (
+    <div className="lp-linkmail">
+      {lmState === 'ok' ? (
+        <p className="lp-info">Hlekkurinn er á leiðinni á {lmEmail.trim()}. Opnaðu hann í símanum þegar kvittunin er við höndina.</p>
+      ) : (<>
+        <span>Viltu klára seinna? Við sendum þér hlekk í tölvupósti. Bara netfang, ekkert lykilorð.</span>
+        <div className="lp-linkmail-row">
+          <input value={lmEmail} onChange={e => { setLmEmail(e.target.value); if (lmState === 'bad' || lmState === 'err') setLmState('') }} onFocus={() => landingEvent('lp_link_focus')} onKeyDown={e => e.key === 'Enter' && sendLink()} placeholder="netfang@daemi.is" type="email" autoComplete="email" inputMode="email" />
+          <button className="lp-btn lp-btn-2" onClick={sendLink} disabled={lmState === 'busy'}>{lmState === 'busy' ? '…' : 'Senda'}</button>
+        </div>
+        {lmState === 'bad' && <p className="lp-err">Athugaðu netfangið.</p>}
+        {lmState === 'err' && <p className="lp-err">Tókst ekki. Reyndu aftur eftir smástund.</p>}
+      </>)}
+    </div>
+  )
   const failBox = camFail && iaPlat ? (
     <div className="lp-camfail" role="status">
       <b>Myndavélin opnaðist ekki í Facebook-vafranum</b>
+      <span>Áttu mynd af kvittun í símanum? Veldu hana úr myndasafninu.</span>
+      <button className="lp-btn lp-btn-2" onClick={() => openGallery('lp_camfail_gal')}><IconPhoto size={20} stroke={2} /> Velja úr safni</button>
       {iaPlat === 'android' ? (<>
-        <span>Opnaðu síðuna í Chrome. Þar virkar myndavélin.</span>
+        <span>Eða opnaðu síðuna í Chrome. Þar virkar myndavélin.</span>
         <button className="lp-btn" onClick={escChrome}>Opna í Chrome</button>
       </>) : (<>
-        <span>Ýttu á ••• efst í horninu og veldu „Opna í ytri vafra“. Eða afritaðu hlekkinn og límdu hann í Safari.</span>
+        <span>Eða ýttu á ••• efst í horninu og veldu „Opna í ytri vafra“. Líka hægt að afrita hlekkinn og líma hann í Safari.</span>
         <button className="lp-btn lp-btn-2" onClick={escCopy}>{escCopied ? 'Hlekkur afritaður' : 'Afrita hlekk'}</button>
       </>)}
+      {phase !== 'result' && linkBox /* á niðurstöðusíðunni er sami valkostur („Núna“) í áminningarreitnum fyrir neðan */}
       <button className="lp-later" onClick={() => { landingEvent('lp_camfail_retry', { once: false }); openSystemCam() }}>Reyna aftur með myndavél símans</button>
     </div>
   ) : null
@@ -123,6 +157,38 @@ export default function ScanLanding({ onEnterApp }) {
     if (!f) { landingEvent('lp_cam_nofile', { once: false }); setCamFail(true); return }
     enterWithFile(f, 'lp_cam_photo')
   }
+  // „Velja úr safni“: skráarval ÁN capture. Þarf ekkert myndavélarleyfi á síðunni. Í Facebook-vafranum á Android
+  // brást „Taka mynd“ hjá 4 af 5 (1.–2.12., lp_cam_nofile); myndasafnið opnast þar án leyfis. Á iPhone býður
+  // valglugginn líka upp á að taka mynd.
+  const galRef = useRef(null)
+  const openGallery = (ev) => {
+    if (ev) landingEvent(ev, { once: false })
+    const el = galRef.current
+    if (!el || !onEnterApp) { goApp(true); return }
+    landingEvent('lp_gal_open', { once: false })
+    gotFile.current = false
+    const onVis = () => {
+      if (document.visibilityState !== 'visible') return
+      document.removeEventListener('visibilitychange', onVis)
+      setTimeout(() => { if (!gotFile.current) landingEvent('lp_gal_nofile', { once: false }) }, 2500)
+    }
+    document.addEventListener('visibilitychange', onVis)
+    try { el.click() } catch { goApp(true) }
+  }
+  const onGalFile = (e) => {
+    const f = e.target.files && e.target.files[0]
+    e.target.value = ''
+    if (!f) { landingEvent('lp_gal_nofile', { once: false }); return }
+    enterWithFile(f, 'lp_gal_photo')
+  }
+  // Tveir hnappar fyrir eigin kvittun. Atburðaheitin á „Taka mynd“ eru óbreytt (lp_try_guest_start / lp_try_guest)
+  // svo hægt sé að bera saman fyrir og eftir; „Velja úr safni“ = lp_pick_start / lp_pick.
+  const ownBtns = (where) => (
+    <div className={'lp-own' + (where === 'start' ? ' lp-own-sm' : '')}>
+      <button className={where === 'start' ? 'lp-btn lp-btn-2' : 'lp-btn'} onClick={() => startCam(where === 'start' ? 'lp_try_guest_start' : 'lp_try_guest')} disabled={phase === 'reading'}><IconCamera size={20} stroke={2} /> Taka mynd</button>
+      <button className="lp-btn lp-btn-2" onClick={() => openGallery(where === 'start' ? 'lp_pick_start' : 'lp_pick')} disabled={phase === 'reading'}><IconPhoto size={20} stroke={2} /> Velja úr safni</button>
+    </div>
+  )
   // Innbyggða myndavélin (iPhone í Facebook-/Instagram-vafranum). „Nota myndavélarforritið“ og höfnun leyfis
   // leiða í myndavél símans, svo enginn lendir í blindgötu.
   const liveCam = live ? (
@@ -219,6 +285,7 @@ export default function ScanLanding({ onEnterApp }) {
     setRemBusy(false)
     if (error) { landingEvent('lp_remind_err'); setRemErr('Tókst ekki. Reyndu aftur.'); return }
     landingEvent('lp_remind_ok')
+    if (when === 'nu') { landingEvent('lp_remind_nu'); setRemindAt('nu'); return }
     try {
       const d = new Date(data)
       const day = d.toDateString() === new Date().toDateString() ? 'í dag' : d.toLocaleDateString('is-IS', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -243,6 +310,7 @@ export default function ScanLanding({ onEnterApp }) {
   if (phase !== 'result') return (
     <div className="lp lp-start">
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onCamFile} />
+      <input ref={galRef} type="file" accept="image/*" hidden onChange={onGalFile} />
       {/* Tengir við auglýsinguna („Hvert fóru peningarnir?“): áður var hér aðeins mynd af kvittun og hnappur, og ~90% ýttu ekki á neitt */}
       <h1 className="lp-start-h">Hvert fóru peningarnir?</h1>
       <p className="lp-start-sub">Ýttu á hnappinn og sjáðu hvað Tossalisti les úr þessari kvittun.</p>
@@ -253,7 +321,8 @@ export default function ScanLanding({ onEnterApp }) {
           aukaleið hér og aðalhnappur á niðurstöðusíðunni. Áður opnaði blái hnappurinn myndavélina og enginn komst í gegn. */}
       <button className="lp-btn" onClick={scan} disabled={phase === 'reading'}><IconScan size={22} stroke={2} /> Skanna kvittunina</button>
       <p className="lp-start-note">Prufukvittun · ókeypis · engin skráning</p>
-      <button className="lp-later lp-demo-link" onClick={() => startCam('lp_try_guest_start')} disabled={phase === 'reading'}>Ertu með kvittun við höndina? Skannaðu þína</button>
+      <p className="lp-own-h">Ertu með kvittun við höndina? Skannaðu þína:</p>
+      {ownBtns('start')}
       {failBox}
       {liveCam}
       {phase === 'reading' && (
@@ -268,6 +337,7 @@ export default function ScanLanding({ onEnterApp }) {
   return (
     <div className="lp lp-res">
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onCamFile} />
+      <input ref={galRef} type="file" accept="image/*" hidden onChange={onGalFile} />
       {liveCam}
       <div className="lp-done"><span className="lp-ok"><IconCheck size={18} stroke={2.6} /></span> Kvittun lesin: Bónus · {kr(DEMO_TOTAL)} · 11 vörur flokkaðar</div>
 
@@ -301,23 +371,25 @@ export default function ScanLanding({ onEnterApp }) {
 
       <div className="lp-signup">
         <h2>Prófaðu með þinni kvittun</h2>
-        <p>Engin skráning. Taktu mynd og sjáðu þína eigin kvittun flokkaða.</p>
-        <button className="lp-btn" onClick={() => startCam('lp_try_guest')}><IconCamera size={21} stroke={2} /> Skanna mína kvittun</button>
+        <p>Engin skráning. Taktu mynd af kvittun, eða veldu mynd sem þú átt í símanum, og sjáðu hana flokkaða.</p>
+        {ownBtns('res')}
         {failBox}
 
         <div className="lp-remind">
           {remindAt ? (
-            <p className="lp-info">Klárt! Við sendum þér áminningu {remindAt}. Hnappurinn í póstinum opnar skannann beint.</p>
+            <p className="lp-info">{remindAt === 'nu'
+              ? 'Hlekkurinn er á leiðinni á ' + remEmail.trim() + '. Opnaðu hann í símanum þegar kvittunin er við höndina. Hnappurinn í póstinum opnar skannann beint.'
+              : 'Klárt! Við sendum þér áminningu ' + remindAt + '. Hnappurinn í póstinum opnar skannann beint.'}</p>
           ) : (<>
             <b>Ekki með kvittun við höndina?</b>
-            <span>Við minnum þig á, einu sinni. Bara netfang, ekkert lykilorð.</span>
+            <span>Við sendum þér hlekk í tölvupósti, núna eða þegar þér hentar. Bara netfang, ekkert lykilorð.</span>
             <input value={remEmail} onChange={e => setRemEmail(e.target.value)} onFocus={() => landingEvent('lp_focus_remind')} placeholder="netfang@daemi.is" type="email" autoComplete="email" inputMode="email" />
             <div className="lp-when">
-              {[['kvold', 'Í kvöld'], ['morgun', 'Á morgun'], ['helgi', 'Um helgina']].map(([k, l]) => (
+              {[['nu', 'Núna'], ['kvold', 'Í kvöld'], ['morgun', 'Á morgun'], ['helgi', 'Um helgina']].map(([k, l]) => (
                 <button key={k} className={when === k ? 'on' : ''} onClick={() => setWhen(k)}>{l}</button>
               ))}
             </div>
-            <button className="lp-btn lp-btn-2" onClick={remind} disabled={remBusy}>{remBusy ? 'Augnablik…' : 'Minntu mig á'}</button>
+            <button className="lp-btn lp-btn-2" onClick={remind} disabled={remBusy}>{remBusy ? 'Augnablik…' : when === 'nu' ? 'Senda mér hlekk' : 'Minntu mig á'}</button>
             {remErr && <p className="lp-err">{remErr}</p>}
           </>)}
         </div>

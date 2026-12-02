@@ -2455,6 +2455,9 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 .mailrc-wait { font-size: 13px; color: var(--faint); }
 .mailrc-more, .linklike { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; font-size: 13px; align-self: flex-start; cursor: pointer; }
 .mailrc-help { font-size: 13px; color: var(--muted); }
+.mailrc-auto { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; cursor: pointer; font-size: 14px; }
+.mailrc-auto input { margin-top: 3px; }
+.mailrc-auto small { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; margin-top: 2px; }
 .mailrc-help p { margin: 6px 0 0; }
 .mailrc-row { cursor: default; }
 .mailrc-read { flex: none; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 700; }
@@ -2545,3 +2548,13 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 .lp-camfail b { font-size: 16px; }
 .lp-camfail span { font-size: 14px; line-height: 1.4; }
 .lp-camfail .lp-later { margin-top: 0; color: #1b2a4a; }
+.lp-own { display: flex; gap: 8px; margin-top: 10px; }
+.lp-own .lp-btn { flex: 1; min-width: 0; font-size: 16px; padding: 14px 8px; gap: 6px; }
+.lp-own-sm { margin-top: 4px; }
+.lp-own-sm .lp-btn { font-size: 15px; padding: 11px 6px; }
+.lp-own-h { text-align: center; color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+.lp-linkmail { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid #f0c64a; }
+.lp-linkmail-row { display: flex; gap: 6px; }
+.lp-linkmail-row input { flex: 1; min-width: 0; height: 46px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; font-size: 16px; background: #fff; color: #1b2a4a; }
+.lp-linkmail-row .lp-btn { width: auto; flex: none; padding: 0 16px; font-size: 15px; }
+.lp-camfail .lp-info, .lp-camfail .lp-err { margin: 0; }

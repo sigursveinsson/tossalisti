@@ -1,0 +1,6 @@
+-- 2.12.2026: request_scan_reminder fær tímann 'nu' („Sendu mér hlekk“ / „Núna“ á lendingarsíðunni).
+-- Sett í loftið af Claude sem migration `scan_reminder_send_link_now`. Gagnagrunnurinn er heimildin;
+-- sjá pg_get_functiondef('public.request_scan_reminder'::regproc).
+-- 'nu': einn hlekkur á netfang á klst., mest 60 beiðnir á klst. samtals, eldri bið felld niður,
+-- ný röð (send_at = created_at) og net.http_post á scan-reminders strax. Edge-fallið (v2) sendir þá
+-- „Hlekkurinn þinn á Tossalista“ í stað „Varstu að versla?“.

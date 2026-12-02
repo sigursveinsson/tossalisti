@@ -1,6 +1,8 @@
 // Áminningar um fyrstu kvittun — keyrt af pg_cron á 10 mín fresti (x-cron-key):
 //  A) „Minntu mig á“ (lendingarsíðan): gestur án kvittunar valdi tíma og gaf netfang. EIN áminning á þeim tíma,
 //     og EIN eftirfylgni viku síðar ef engin kvittun er komin. Síðan ekkert meira.
+//  A0) „Sendu mér hlekk“ (2.12): sama tafla, tíminn 'nu'. Fallið request_scan_reminder kallar á þetta fall strax,
+//     svo pósturinn berst innan mínútu. Þekkist á því að send_at er (nær) sama og created_at; annar texti.
 //  B) Nýskráðir sem hafa ekki skannað kvittun 20–48 klst eftir skráningu: EINN póstur.
 // Hnappurinn í póstinum er innskráningarhlekkur (Supabase magic link) sem opnar Tossalista beint í skannanum (?skanna=1).
 // GET ?stop=<tóki> afþakkar frekari áminningar (A). POST {dry:true} sýnir hvað yrði sent án þess að senda.
@@ -76,18 +78,25 @@ Deno.serve(async (req) => {
   const out: any = { first: 0, followup: 0, day1: 0, skipped: 0, plan: [] as any[] }
 
   // A1) Fyrsta áminning
-  const { data: due } = await db.from('scan_reminders').select('id,email,token').is('sent_at', null).is('cancelled_at', null).lte('send_at', now).limit(50)
+  const { data: due } = await db.from('scan_reminders').select('id,email,token,created_at,send_at').is('sent_at', null).is('cancelled_at', null).lte('send_at', now).limit(50)
   for (const r of due || []) {
     if (dry) { out.plan.push({ kind: 'first', email: r.email.replace(/^(.).*@/, '$1…@') }); continue }
     if (await hasReceipt(r.email)) { await db.from('scan_reminders').update({ sent_at: now, followup_sent_at: now }).eq('id', r.id); out.skipped++; continue }
     const l = await loginLink(r.email)
     if (!l) continue
     const stop = FN + '?stop=' + r.token
-    const okSend = await send(r.email, 'Varstu að versla? Taktu mynd af kvittuninni', mail(
-      'Varstu að versla? Taktu mynd af kvittuninni',
-      'Það tekur 10 sekúndur. Tossalisti les kvittunina, flokkar hverja vöru og þú sérð strax hvert peningarnir fóru.',
-      l.link,
-      `Þú baðst um þessa áminningu á tossalisti.is. Við sendum í mesta lagi eina til viðbótar. <a href="${esc(stop)}" style="color:#6b7a93">Engar fleiri áminningar</a>`))
+    const linkNow = Math.abs(new Date(r.send_at).getTime() - new Date(r.created_at).getTime()) < 3 * 60 * 1000
+    const okSend = linkNow
+      ? await send(r.email, 'Hlekkurinn þinn á Tossalista', mail(
+        'Hér er hlekkurinn sem þú baðst um',
+        'Opnaðu hann í símanum þegar kvittunin er við höndina. Hnappurinn opnar Tossalista beint í myndavélinni: taktu mynd af kvittuninni og þú sérð strax hvert peningarnir fóru.',
+        l.link,
+        `Þú baðst um þennan hlekk á tossalisti.is. Við sendum í mesta lagi eina áminningu til viðbótar. <a href="${esc(stop)}" style="color:#6b7a93">Engar fleiri áminningar</a>`))
+      : await send(r.email, 'Varstu að versla? Taktu mynd af kvittuninni', mail(
+        'Varstu að versla? Taktu mynd af kvittuninni',
+        'Það tekur 10 sekúndur. Tossalisti les kvittunina, flokkar hverja vöru og þú sérð strax hvert peningarnir fóru.',
+        l.link,
+        `Þú baðst um þessa áminningu á tossalisti.is. Við sendum í mesta lagi eina til viðbótar. <a href="${esc(stop)}" style="color:#6b7a93">Engar fleiri áminningar</a>`))
     if (okSend) { await db.from('scan_reminders').update({ sent_at: now, user_id: l.user_id }).eq('id', r.id); out.first++ }
   }
 

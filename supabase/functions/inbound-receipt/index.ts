@@ -4,12 +4,12 @@
 // tilkynning sett í Tilkynningar. Lesturinn sjálfur (Gemini) gerist ekki hér heldur þegar notandinn
 // opnar kvittunina í appinu og staðfestir — sama flæði og skönnun, enginn AI-kostnaður af ruslpósti.
 // ATH: deployað BEINT í Supabase (verify_jwt=false; undirskrift Resend/Svix staðfest hér). Þessi skrá er heimildin.
-// Leyndarmál (sett af Sverri): RESEND_API_KEY (til), RESEND_WEBHOOK_SECRET (whsec_…), INBOUND_DOMAIN (t.d. kvittun.tossalisti.is)
+// Leyndarmál (sett af Sverri): RESEND_INBOUND_KEY (fullur aðgangur, til að lesa móttekinn póst), RESEND_WEBHOOK_SECRET (whsec_…), INBOUND_DOMAIN (t.d. kvittun.tossalisti.is)
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } })
-const MAX_FILES = 3
+const MAX_FILES = 10 // t.d. 10 myndir af kvittunum í einum pósti (var 3 fram til 2.12.2026)
 const MAX_BYTES = 10 * 1024 * 1024
 const MAX_PER_DAY = 30
 
@@ -51,7 +51,9 @@ function htmlToText(h: string) {
     .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim()
 }
 async function resend(path: string) {
-  const r = await fetch('https://api.resend.com' + path, { headers: { Authorization: 'Bearer ' + Deno.env.get('RESEND_API_KEY') } })
+  // Að LESA móttekinn póst krefst lykils með fullum aðgangi. RESEND_API_KEY er sendilykill (401 hér, 2.12.2026),
+  // svo móttakan notar sérlykil ef hann er til. Sendiföllin halda áfram með takmarkaða lykilinn.
+  const r = await fetch('https://api.resend.com' + path, { headers: { Authorization: 'Bearer ' + (Deno.env.get('RESEND_INBOUND_KEY') || Deno.env.get('RESEND_API_KEY')) } })
   if (!r.ok) throw new Error('resend ' + r.status + ' ' + path)
   return await r.json()
 }
@@ -77,6 +79,8 @@ Deno.serve(async (req) => {
   const { data: rm } = await db.from('receipt_mail').select('user_id').eq('token', token).maybeSingle()
   if (!rm) { console.log('inbound: unknown token'); return json({ ok: true, ignored: 'unknown' }) }
   const uid = rm.user_id as string
+  const { data: rmAuto } = await db.from('receipt_mail').select('auto_read').eq('user_id', uid).maybeSingle()
+  const autoRead = !!(rmAuto && rmAuto.auto_read)
 
   // Endurtekin sending sama skeytis (Resend reynir aftur) → hunsað
   const { data: seen } = await db.from('mail_receipts').select('id').eq('email_id', emailId).limit(1)
@@ -89,16 +93,18 @@ Deno.serve(async (req) => {
     const subject = String(email.subject || d.subject || '').slice(0, 200)
     const from = String(email.headers?.from || email.from || d.from || '').slice(0, 200)
 
-    // Viðhengi: PDF og myndir (ekki smámyndir/lógó sem eru „inline“ í HTML)
+    // Viðhengi: PDF og myndir. Smámyndir (lógó, undirskriftir) undir 30 KB eru hunsaðar. ATH: iPhone Mail setur
+    // myndir oft „inline“ með content_id, svo content_id útilokar ekki lengur mynd (2.12.2026).
     const files: { bytes: Uint8Array, mime: string, name: string }[] = []
+    let skipped = 0
     const atts = (email.attachments || []).filter((a: any) => OK_MIME.test(normMime(a)))
-      .filter((a: any) => normMime(a) === 'application/pdf' || (!a.content_id && (a.size || 0) > 30000))
+      .filter((a: any) => normMime(a) === 'application/pdf' || (a.size || 0) > 30000)
     if (atts.length) {
       const list = await resend('/emails/receiving/' + encodeURIComponent(emailId) + '/attachments')
       for (const a of (list.data || [])) {
-        if (files.length >= MAX_FILES) break
         if (!atts.some((x: any) => x.id === a.id)) continue
-        if ((a.size || 0) > MAX_BYTES) continue
+        if (files.length >= MAX_FILES) { skipped++; continue }
+        if ((a.size || 0) > MAX_BYTES) { skipped++; continue }
         const r = await fetch(a.download_url)
         if (!r.ok) continue
         const bytes = new Uint8Array(await r.arrayBuffer())
@@ -125,6 +131,8 @@ Deno.serve(async (req) => {
     let saved = 0
     for (let i = 0; i < files.length; i++) {
       const f = files[i]
+      // Dagshámark á hverja skrá, ekki bara hvert skeyti (10 myndir í einum pósti)
+      if ((count || 0) + saved >= MAX_PER_DAY) { skipped += files.length - i; break }
       const id = crypto.randomUUID()
       const path = `${uid}/mail/${id}.${extOf(f.mime)}`
       const up = await db.storage.from('receipts').upload(path, f.bytes, { contentType: f.mime, upsert: false })
@@ -136,13 +144,17 @@ Deno.serve(async (req) => {
     if (saved) {
       // Áframsendur póstur er „frá“ notandanum sjálfum, svo efnislínan (án Fwd:) segir mest
       const subj = subject.replace(/^\s*((fwd?|fw|áfram|tr|wg)\s*:\s*)+/i, '').trim()
+      const next = autoRead
+        ? (saved > 1 ? 'Þær fara sjálfkrafa í bókhaldið næst þegar þú opnar Tossalista.' : 'Hún fer sjálfkrafa í bókhaldið næst þegar þú opnar Tossalista.')
+        : (saved > 1 ? 'Opnaðu þær og staðfestu, þá fara þær í bókhaldið.' : 'Opnaðu hana og staðfestu, þá fer hún í bókhaldið.')
+      const skipNote = skipped ? ' ' + skipped + (skipped === 1 ? ' skrá var' : ' skrár voru') + ' ekki teknar með (mest ' + MAX_FILES + ' í hverjum pósti, ' + MAX_PER_DAY + ' á dag, 10 MB hver). Sendu þær í öðrum pósti.' : ''
       await db.from('inbox_messages').insert({
         user_id: uid, kind: 'mail', action: 'mail_receipt',
         title: saved > 1 ? saved + ' kvittanir bárust í tölvupósti' : 'Kvittun barst í tölvupósti',
-        body: (subj ? '„' + subj.slice(0, 90) + '“ — ' : '') + 'Opnaðu hana og staðfestu, þá fer hún í bókhaldið.',
+        body: (subj ? '„' + subj.slice(0, 90) + '“ — ' : '') + next + skipNote,
       })
     }
-    console.log('inbound ok files=' + files.length + ' saved=' + saved)
+    console.log('inbound ok files=' + files.length + ' saved=' + saved + ' skipped=' + skipped + ' auto=' + autoRead)
     return json({ ok: true, saved })
   } catch (e) {
     console.log('inbound error ' + String(e).slice(0, 200))
