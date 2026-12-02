@@ -15,11 +15,24 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
     try { await store.removeMember(list.id, m.user_id); await loadMembers(); onChanged && onChanged() }
     catch (e) { setStatus(e?.message || 'Ekki tókst að fjarlægja meðliminn.') }
   }
+  // HEIMILI: hver og einn velur sjálfur hvort hann deilir kvittunum sínum með heimilinu (list_members.share_receipts)
+  const [house, setHouse] = useState(null) // { i_share, members: [{ id, shares, … }] } fyrir þennan lista
+  const loadHouse = () => store.myHousehold().then(h => setHouse((h || []).find(x => x.list_id === list.id) || null)).catch(() => setHouse(null))
+  useEffect(() => { loadHouse() }, [list.id])
+  const sharesOf = (uid) => !!(house && (house.members || []).find(m => m.id === uid && m.shares))
+  const iShare = !!(house && house.i_share)
   const toggleHousehold = async () => {
     const next = !household
+    if (!next && others.length > 0 && !window.confirm('Hætta með heimili? Enginn á listanum sér þá lengur kvittanir annarra. Listinn sjálfur helst sameiginlegur.')) return
     setHousehold(next)
-    try { await store.setHousehold(list.id, next); onChanged && onChanged() }
+    try { await store.setHousehold(list.id, next); await loadHouse(); onChanged && onChanged() }
     catch (e) { setHousehold(!next); setStatus(e?.message || 'Ekki tókst að breyta stillingunni.') }
+  }
+  const toggleShare = async () => {
+    const next = !iShare
+    setHouse(h => h ? { ...h, i_share: next } : h)
+    try { await store.setShareReceipts(list.id, next); await loadHouse(); onChanged && onChanged() }
+    catch (e) { await loadHouse(); setStatus(e?.message || 'Ekki tókst að breyta stillingunni.') }
   }
 
   const [email, setEmail] = useState('')
@@ -31,7 +44,9 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
     const base = (inviterName || '').split('@')[0]
     return base ? base.charAt(0).toUpperCase() + base.slice(1) : 'Vinur þinn'
   })()
-  const message = `${who} bauð þér á listann „${list.name}“ á Tossalista. Smelltu á hlekkinn til að ganga í hann:`
+  const message = household
+    ? `${who} bauð þér í heimilið „${list.name}“ á Tossalista: sameiginlegur innkaupalisti og útgjöld heimilisins á einum stað. Smelltu á hlekkinn:`
+    : `${who} bauð þér á listann „${list.name}“ á Tossalista. Smelltu á hlekkinn til að ganga í hann:`
 
   const ensureLink = async () => {
     if (link) return link
@@ -75,7 +90,7 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
   return (
     <div className="sheet-bg center" onClick={onClose}>
       <div className="modal" onClick={e => e.stopPropagation()}>
-        <h2>Deila „{list.name}“ <button className="x" onClick={onClose} aria-label="Loka"><IconX size={20} stroke={1.75} /></button></h2>
+        <h2>{household ? 'Heimilið' : 'Deila'} „{list.name}“ <button className="x" onClick={onClose} aria-label="Loka"><IconX size={20} stroke={1.75} /></button></h2>
 
         <button className="add-recipe-btn" style={{ marginTop: 4 }} onClick={shareNative} disabled={busy}>
           <IconShare size={18} stroke={1.9} /> Senda boðshlekk
@@ -83,7 +98,7 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
         <button className="ghost-btn" onClick={copyLink} disabled={busy}><IconLink size={18} stroke={1.75} /> Afrita hlekk</button>
 
         {link && <p style={{ fontSize: 12, color: 'var(--muted)', wordBreak: 'break-all', marginTop: 8 }}>{link}</p>}
-        <p className="signin-note" style={{ marginTop: 8 }}>Hver sem opnar hlekkinn gengur beint í listann.</p>
+        <p className="signin-note" style={{ marginTop: 8 }}>{household ? 'Sá sem opnar hlekkinn kemst á listann og er spurður hvort hann vilji deila kvittunum sínum með heimilinu.' : 'Hver sem opnar hlekkinn gengur beint í listann.'}</p>
 
         <div className="modal-label">Eða bjóða með netfangi</div>
         <div className="newrow">
@@ -96,7 +111,7 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
           <div className="modal-label">Á listanum</div>
           {others.map(m => (
             <div key={m.user_id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0' }}>
-              <span>{m.name || 'Meðlimur'}{m.user_id === list.owner ? ' (eigandi)' : ''}</span>
+              <span>{m.name || 'Meðlimur'}{m.user_id === list.owner ? ' (eigandi)' : ''}{household ? <small style={{ color: 'var(--muted)' }}> · {sharesOf(m.user_id) ? 'deilir kvittunum' : 'deilir ekki kvittunum'}</small> : null}</span>
               {isOwner && m.user_id !== list.owner && (
                 <button className="ghost-btn" style={{ width: 'auto', margin: 0, padding: '4px 10px' }} onClick={() => removeMember(m)} aria-label={'Fjarlægja ' + (m.name || 'meðlim')}>
                   <IconUserMinus size={16} stroke={1.75} /> Fjarlægja
@@ -109,15 +124,20 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
         {isOwner ? (
           <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 14, cursor: 'pointer' }}>
             <input type="checkbox" checked={household} onChange={toggleHousehold} style={{ marginTop: 3 }} />
-            <span><b><IconHome size={15} stroke={1.75} style={{ verticalAlign: -2 }} /> Heimilislisti</b><br />
-              <small style={{ color: 'var(--muted)' }}>Kvittanir sem eru skannaðar á þennan lista sjást hjá öllum á honum, og allir geta stjórnað krökkum og verðlaunum. Hakaðu aðeins við fyrir fólk á heimilinu, ekki vini.</small></span>
+            <span><b><IconHome size={15} stroke={1.75} style={{ verticalAlign: -2 }} /> Þetta er heimilið mitt</b><br />
+              <small style={{ color: 'var(--muted)' }}>Fólkið á listanum getur deilt kvittunum sínum hvert með öðru og séð útgjöld heimilisins í heild. Allir geta líka stjórnað krökkum og verðlaunum. Hakaðu aðeins við fyrir fólk á heimilinu, ekki vini.</small></span>
           </label>
         ) : (
-          <>
-            <p className="signin-note" style={{ marginTop: 14 }}>{household ? 'Þetta er heimilislisti: kvittanir á honum sjást hjá öllum á listanum.' : 'Kvittanirnar þínar eru einkamál; aðrir á listanum sjá þær ekki.'}</p>
-            {onLeave && <button className="ghost-btn" onClick={() => onLeave(list)}>Fara af lista</button>}
-          </>
+          <p className="signin-note" style={{ marginTop: 14 }}>{household ? 'Þetta er heimili: þeir sem velja að deila sjá kvittanir hver annars.' : 'Kvittanirnar þínar eru einkamál; aðrir á listanum sjá þær ekki.'}</p>
         )}
+        {household && house && (
+          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 12, cursor: 'pointer' }}>
+            <input type="checkbox" checked={iShare} onChange={toggleShare} style={{ marginTop: 3 }} />
+            <span><b>Deila mínum kvittunum með heimilinu</b><br />
+              <small style={{ color: 'var(--muted)' }}>{iShare ? 'Allir í heimilinu sjá kvittanirnar þínar, líka eldri. Taktu hakið af til að hætta.' : 'Enginn annar sér kvittanirnar þínar. Hakaðu við til að bókhaldið sýni útgjöld heimilisins í heild.'}</small></span>
+          </label>
+        )}
+        {!isOwner && onLeave && <button className="ghost-btn" onClick={() => onLeave(list)}>{household ? 'Fara úr heimilinu' : 'Fara af lista'}</button>}
       </div>
     </div>
   )

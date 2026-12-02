@@ -248,10 +248,36 @@ export default function AdminView({ onClose, adsEnabled, onToggleAds, bannerEnab
                 </div>
               )
             })()}
+            {landing && landing.lp_view > 0 && (() => {
+              // Lendingarsíðan /kvittun (auglýsingaumferðin): var ekki í tölfræðinni fyrir 1.12.
+              const rows = [
+                ['Sáu lendingarsíðuna', landing.lp_view],
+                ['Skönnuðu prufukvittun', landing.lp_scan],
+                ['Vildu skanna eigin kvittun', landing.lp_try, landing.lp_cam_fail ? 'myndavél brást hjá ' + landing.lp_cam_fail : null],
+                ['Tóku mynd af eigin kvittun', landing.lp_photo],
+                ['Báðu um áminningu', landing.lp_remind],
+                ['Opnuðu skráningu', landing.lp_open_signup],
+              ]
+              const top = Math.max(1, landing.lp_view)
+              return (
+                <div className="adm-chart">
+                  <div className="adm-chart-h">Lendingarsíðan /kvittun · 7 dagar</div>
+                  {rows.map(([label, n, sub], i) => (
+                    <div className="adm-funnel-row" key={i}>
+                      <span className="adm-funnel-l">{label}{sub ? <small> {sub}</small> : null}</span>
+                      <span className="adm-funnel-bar"><i style={{ width: Math.max(2, Math.round((n || 0) / top * 100)) + '%' }} /></span>
+                      <b className="adm-funnel-n">{num(n || 0)}</b>
+                    </div>
+                  ))}
+                  {(landing.lp_esc > 0 || landing.lp_escaped > 0) && <div className="adm-sub" style={{ marginTop: 6 }}><b>Út úr Facebook-vafra eftir að myndavél brást</b>: ýttu á hnapp {landing.lp_esc || 0} · komust í Chrome/Safari {landing.lp_escaped || 0}</div>}
+                </div>
+              )
+            })()}
             {funnel && (() => {
               const steps = [
                 ['Gestir á síðuna', funnel.visitors],
                 ['Byrjuðu (prufa eða skráning)', funnel.started],
+                ...(funnel.signups != null ? [['Stofnuðu aðgang (allar leiðir)', funnel.signups]] : []),
                 ['Settu vöru á lista', funnel.added_item],
                 ['Skoðuðu dæmakvittun', funnel.demo],
                 ['Skönnuðu eigin kvittun', funnel.scanned],

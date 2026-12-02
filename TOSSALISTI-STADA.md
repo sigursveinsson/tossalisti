@@ -2,9 +2,39 @@
 
 _Uppfært: 10. júní 2026. Þetta skjal er til að opna nýja Cowork-lotu með fullt samhengi — límdu efstu hlutana inn eða vísaðu í skrána._
 
-## Á MINNISLISTA: HEIMILI — DEILA KVITTUNUM, EKKI BARA LISTA (30. nóv 2026) — ÓGERT
+## HEIMILI v1 (1. des 2026) — GAGNAGRUNNUR Í LOFTINU, FRAMENDI BÍÐUR PUSH, ÓPRÓFAÐ Í VAFRA
+- **Líkan:** heimili = sameiginlegur listi með `lists.is_household`. Nýtt: `list_members.share_receipts` (sjálfgefið false). Hver og einn samþykkir SJÁLFUR að deila; þá sjá aðrir á heimilislistanum ALLAR kvittanir hans (ekki bara þær sem tengdust lista — aðeins 12 af 363 kvittunum höfðu list_id, svo gamla reglan deildi nánast engu).
+- **DB (migration `heimili_deila_kvittunum_med_samthykki`):** `shares_receipts_with_me(uid)`; RLS á purchases / purchase_items / storage receipts_read víkkað; `set_share_receipts`, `create_household`, `my_household()` (nöfn fyrir „hver keypti“), `set_household` (kveikt → eigandi deilir; slökkt → enginn deilir), `invite_preview` skilar `household`, `accept_invite(p_token, p_share default false)`. Eldri heimilislistar: enginn deilir sjálfkrafa (allt sett á false).
+- **SQL-prófað (rúllað til baka):** B sér A þegar A deilir; A sér ekki B fyrr en B samþykkir; utanaðkomandi sér ekkert; A getur ekki breytt kvittun B; brottför af lista og „slökkva á heimili“ loka aðganginum.
+- **Framendi:** Heim-spjald „Stofnaðu heimili / Bjóddu í heimilið / Heimilið: nöfn“ (`startHousehold`), Deila-gluggi („Þetta er heimilið mitt“, „Deila mínum kvittunum með heimilinu“, staða hvers meðlims), spurning eftir að boð í heimili er þegið („Já, deila / Ekki núna“), bókhald fær nöfn heimilisfólks (`budgetPeople`) → „hver keypti“ og sía sem voru til virka nú yfir allt heimilið.
+- **Þarf að prófa eftir deploy (tveir aðgangar):** stofna heimili, bjóða, samþykkja, sjá kvittanir hins í Bókhaldi og Kvittunum; breyta/eyða hnappar á kvittun annars (RLS hafnar, viðmót gæti sýnt hnappinn); sjálfvirk vistun fyrstu kvittunar hjá þeim sem gengur í heimili (purchases.length telur nú kvittanir heimilisins); boðspóstur segir enn „á listann“.
+- **Kvittanir í tölvupósti:** allt smíðað 23.–25.11 (inbound-receipt, receipt_mail, viðmót), slökkt því `app_settings.inbound_domain` vantar. BÍÐUR SVERRIS: (1) Resend → Receiving á `kvittun.tossalisti.is` + MX-færsla í DNS, (2) webhook `email.received` á inbound-receipt, (3) leyndarmálið RESEND_WEBHOOK_SECRET í Supabase (Sverrir setur sjálfur). Þá kveikir Claude með `inbound_domain` og prófar enda á milli.
+- **parse-receipt:** leiðbeining um heiti verslunar (vörumerki, ekki „Hagar verslanir ehf.“) í skránni, EKKI deployað — deploya og prófa á alvöru kvittun.
+
+## (eldri minnispunktur) HEIMILI — DEILA KVITTUNUM, EKKI BARA LISTA (30. nóv 2026)
 Hugmynd Sverris: notandi stofnar **heimili** og býður maka/fjölskyldu. Þá deilist ekki aðeins innkaupalistinn heldur líka kvittanirnar, og heimilið fær **heildaryfirsýn** yfir útgjöldin (bókhald allra saman).
 Grunnur til: `lists.is_household`, `is_household_member`, `set_household` og kvittanir sýnilegar um heimilislista (migration 28.11). Vantar: viðmót til að stofna heimili, boð „í heimilið“ (ekki bara á lista), sameinað bókhald með „hver keypti“, og orðalag (vinir á lista ≠ heimili).
+
+## Á MINNISLISTA: BANKAHREYFINGAR + KVITTANIR SEM FYLGISKJÖL (1. des 2026) — ÓGERT
+Hugmynd Sverris: „fullkomið heimilisbókhald“. Notandi les hreyfingar af bankareikningi inn í Tossalista og kvittanir tengjast færslunum sem fylgiskjöl. Sverrir: sambærilegt við það sem Landsbankinn býður fyrirtækjum (ÓSTAÐFEST af Claude, ekki kannað); mjög einfalt að taka Excel/CSV út úr netbanka.
+- **Leið 1 (byrja hér):** notandi hleður upp yfirliti (CSV/Excel) úr netbanka. Ekkert leyfi, enginn aðgangur að banka. Þarf: lesari fyrir snið bankanna (Landsbankinn, Íslandsbanki, Arion, Indó — snið ókönnuð), sjálfvirk pörun kvittunar við færslu (upphæð + dagsetning + verslun), listi „færslur án kvittunar“ → áminning „áttu kvittunina?“, flokkun færslna án kvittunar (leiga, áskriftir, lán).
+- **Leið 2 (seinna):** bein bankatenging (opið bankakerfi). Krefst leyfis eða samnings við leyfishafa — ÓKANNAÐ, þarf lögfræðiyfirferð.
+- Athuga: bankagögn eru viðkvæmari en kvittanir → persónuverndarstefna, geymsla, eyðing. Eiginleiki fyrir virka notendur, lagar ekki fyrsta þröskuldinn. Passar við heimilishugmyndina (sameiginlegar kvittanir + yfirlit).
+
+## LÆRDÓMUR 1. DES 2026: FÓLK SÉR AUGLÝSINGUNA OG SKRÁIR SIG SEINNA (kenning Sverris, studd gögnum en ÓSÖNNUÐ)
+- Dagur 1 af „Kvittun rödd des“: 5 nýskráningar (besti dagur síðan 22.11), ENGIN merkt Facebook: 4 „beint“, 1 úr Google-leit. 4 af 5 notuðu appið sama dag (einn skannaði 5 kvittanir, annar setti 19 vörur á lista).
+- Á lendingarsíðunni í Facebook-vafranum ýta ~10% á eitthvað, óháð því hvað blái hnappurinn gerir (40 gestir fyrir / 38 eftir breytingu 1.12: 4 og 4 skönnuðu prufukvittun). Engin mynd af eigin kvittun hefur skilað sér úr Facebook-vafranum.
+- Fylgni: 16.–22.11 (~107 FB-gestir/dag) komu ~6/dag frá Google og ~15/dag beint á forsíðu; 26.–30.11 (~37 FB/dag) ~2 og ~8. Search Console: aðeins ~10 smellir á „tossalisti“-leitir 13.–29.11.
+- **Mælikvarði á herferð = heildarskráningar á dag (allar leiðir), ekki smellir á lendingarsíðu.** Lendingarsíðan er eitt „skipti sem fólk sér Tossalista“: á að segja nafn og virði á 2 sek.
+- Sverrir: auglýsingin sjálf skiptir máli — rödd, tónlist, grípur augað, gefur notandanum virði. Raddauglýsingar hafa skilað ódýrustu umferðinni.
+- Prófa kenninguna: skráningar/dag á móti tíðni (frequency) í Ads Manager; fylgjast með hvort „beint“/Google-skráningar falla eftir 7.12.
+- 1.12: Stjórnborð lagað (nýskráðir taldir úr auth, lendingarsíðan talin með í „Prófuðu eitthvað“). Bíður push: merki í gestalista, kaflinn „Lendingarsíðan /kvittun“ í Tölfræði, fyrirsögn á upphafsskjá /kvittun.
+
+## STEFNUPUNKTUR 1. DES 2026: AI KENNIR FÓLKI AÐ GERA „HITT“ SJÁLFT → GRÍPTU ER VÖRNIN (mat Sverris)
+ChatGPT sendi notendum póst um gjafalista, verðvakt („láttu vita þegar verðið lækkar“), tilboðaspæjara og Gmail-tengingu. Sverrir: til lengri tíma getur fólk gert lista, verðvakt og gjafahugmyndir sjálft með AI ef það nennir. Það sem AI-spjall getur EKKI: staðfest kaup með kvittun og greitt út verðlaun frá vörumerkjum (Gríptu) — það krefst samninga við heildsala, kvittanagagna og notendahóps. Forgangur til lengri tíma: kvittanir (gögnin) → heimili/bókhald → Gríptu. Verðvakt og óskalisti eru aukaeiginleikar, ekki sérstaðan.
+
+## HUGMYND 1. DES 2026: KOSTUÐ HERFERÐ MEÐ ÖLGERÐINNI — SKARPT Í STUTTAN TÍMA KRINGUM MÁNAÐAMÓT (ÓÁKVEÐIÐ)
+Sverrir: ef Ölgerðin (stofnaðild/kostun) fjármagnar alvöru herferð þarf ekki mikið fé til að ná til allra á Íslandi; frekar keyra mjög skarpt í nokkra daga kringum mánaðamót en dreifa jafnt. Gróf áætlun Claude (ÓSTAÐFEST, birtingarverð ekki sótt): markhópur ~220–260 þús. á Facebook, ~3 birtingar á mann ≈ 450–900 þús. kr. Hættur: auglýsingaþreyta (þarf 3–4 útgáfur), appið verður að halda fólki (heimili/bókhald fyrst), lestrarkostnaður og myndavél í Facebook-vafra. Besti glugginn: áramót/janúar („hvert fóru jólapeningarnir?“, áramótaheit), næst 1. feb. Undirbúa: tölur úr des-herferðinni (kr/skráningu, virkni dag 1 og dag 7) í yfirlit fyrir Óla 7.12.
 
 ## HERFERÐ Í LOFTINU: „Kvittun rödd des 2026“ (30. nóv 2026)
 Facebook eingöngu, Ísland, 3.000 kr/dag, 30.11 kl. 22:41 → 7.12 kl. 22:41 (~21.000 kr). Myndband `markadsefni/tossalisti-kvittun-rodd-lokadrog.mp4`. Slóð `/kvittun?utm_source=facebook&utm_campaign=kvittun-rodd-des`. AI-breytingar Meta og Call-hnappur slökkt. Skoða tölur eftir ~300 gesti miðað við ~5% skráningu.

@@ -243,6 +243,9 @@ export default function ScanLanding({ onEnterApp }) {
   if (phase !== 'result') return (
     <div className="lp lp-start">
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onCamFile} />
+      {/* Tengir við auglýsinguna („Hvert fóru peningarnir?“): áður var hér aðeins mynd af kvittun og hnappur, og ~90% ýttu ekki á neitt */}
+      <h1 className="lp-start-h">Hvert fóru peningarnir?</h1>
+      <p className="lp-start-sub">Ýttu á hnappinn og sjáðu hvað Tossalisti les úr þessari kvittun.</p>
       <div className="lp-receipt">
         <img src={DEMO_IMG} alt="Kvittun úr Bónus" />
       </div>

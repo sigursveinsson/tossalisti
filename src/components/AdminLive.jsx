@@ -25,6 +25,13 @@ const EV = {
   scan_open: ['Opnaði skanna'], scan_photo: ['Tók mynd'], scan_read_fail: ['Lestur mistókst', 'bad'], scan_saved: ['Kvittun vistuð', 'ok'],
   scan_demo_result: ['Sá sýnikvittun'], scan_demo_to_real: ['Sýnidæmi → eigin kvittun', 'ok'],
   escape_click: ['Opnaði í vafra'], click_signup: ['Smellti á skráningu'], signup_ok: ['Skráði sig', 'ok'],
+  // Lendingarsíðan (/kvittun)
+  lp_scan: ['Skannaði prufukvittun'], lp_result: ['Sá mánuðinn', 'ok'], lp_try_guest_start: ['Vildi skanna eigin'], lp_try_guest: ['Vildi skanna eigin'],
+  lp_cam_open: ['Opnaði myndavél'], lp_live_open: ['Opnaði myndavél'], lp_cam_photo: ['Tók mynd', 'ok'], lp_live_photo: ['Tók mynd', 'ok'],
+  lp_cam_nofile: ['Engin mynd skilaði sér', 'bad'], lp_live_denied: ['Myndavél hafnað', 'bad'],
+  lp_esc_click: ['Opna í Chrome'], lp_esc_copy: ['Afritaði hlekk'], lp_escaped: ['Kominn í vafra', 'ok'],
+  lp_remind_ok: ['Bað um áminningu', 'ok'], lp_open_signup: ['Opnaði skráningu'], click_google: ['Smellti á Google'],
+  scan_autosave: ['Kvittun vistuð', 'ok'], save_ok: ['Stofnaði aðgang', 'ok'],
 }
 const SRC = { facebook: ['F', '#1877F2', 'Facebook'], instagram: ['I', '#E1306C', 'Instagram'], google: ['G', '#4285F4', 'Google'], tossalisti: ['T', '#15315e', 'Boð'], other: ['↗', '#6b7a93', 'Annað'], direct: ['B', '#9aa6ba', 'Beint'] }
 

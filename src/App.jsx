@@ -308,9 +308,14 @@ export default function App() {
 
   // Kvittanir / eyðsla
   const loadPurchases = () => store.getPurchases().then(setPurchases).catch(() => setPurchases([]))
+  // HEIMILI: heimilislistar sem ég er á og fólkið í þeim (nöfn fyrir „hver keypti“ í bókhaldinu)
+  const [household, setHousehold] = useState([])
+  const loadHousehold = () => store.myHousehold().then(h => setHousehold(Array.isArray(h) ? h : [])).catch(() => setHousehold([]))
+  const [houseAsk, setHouseAsk] = useState(null) // { listId, list, by } — spurt eftir að gengið er í heimili: viltu deila kvittunum?
   useEffect(() => {
     if (isCloud && !session) return
     loadPurchases()
+    loadHousehold()
   }, [session])
 
   // Altækar app-stillingar (t.d. kostaðar auglýsingar — stýrt af admin, sjálfgefið slökkt)
@@ -531,6 +536,33 @@ export default function App() {
     ...members.map(m => ({ kind: 'user', id: m.user_id, name: m.name || null, email: m.email || null, color: m.color || null })),
     ...kids.map(k => ({ kind: 'kid', id: k.id, name: k.name, color: k.color || null, avatar_url: k.avatar_url || null })),
   ]
+  // Bókhaldið nær yfir allt heimilið, óháð því hvaða listi er opinn: bæta heimilisfólki við nafnalistann
+  const budgetPeople = [
+    ...people,
+    ...household.flatMap(h => h.members || []).filter(m => !m.me && !people.some(p => p.kind === 'user' && p.id === m.id)).map(m => ({ kind: 'user', id: m.id, name: m.name || null, email: null, color: null })),
+  ]
+  const myHouse = household.find(h => h.type === 'shopping') || household[0] || null
+  // „Stofna heimili“ af heimaskjá: býr til heimilislista (eða opnar þann sem til er) og opnar boðsgluggann
+  const startHousehold = async () => {
+    if (!isCloud) { flash('Heimili krefst innskráningar'); return }
+    if (session?.user?.is_anonymous) { setShowSaveAcct(true); flash('Stofnaðu aðgang til að stofna heimili'); return }
+    try {
+      landingEvent('house_create')
+      const id = myHouse ? myHouse.list_id : await store.createHousehold()
+      await reload(currentId || id)
+      await loadHousehold()
+      const known = lists.find(x => x.id === id)
+      openShare(known ? { ...known, is_household: true } : { id, name: (myHouse && myHouse.name) || 'Heimilið', owner: (myHouse && myHouse.owner) || myId, is_household: true, type: 'shopping' })
+    } catch (e) { flash(e?.message || 'Ekki tókst að stofna heimili', { warn: true }) }
+  }
+  const answerHouseAsk = async (yes) => {
+    const a = houseAsk; setHouseAsk(null)
+    if (!a) return
+    landingEvent(yes ? 'house_share_yes' : 'house_share_no')
+    if (!yes) return
+    try { await store.setShareReceipts(a.listId, true); await loadHousehold(); await loadPurchases(); flash('Kvittanir heimilisins eru nú sameiginlegar') }
+    catch (e) { flash(e?.message || 'Ekki tókst að vista', { warn: true }) }
+  }
 
   const list = lists.find(l => l.id === currentId) || null
   const customDept = Object.fromEntries(customProducts.map(p => [p.name, p.dept]))
@@ -561,8 +593,11 @@ export default function App() {
         setCurrentId(listId); setTab('list'); setView('list'); setShowLists(false)
         try { localStorage.setItem('tossa.welcomed', '1') } catch {}
         setWelcomeDone(true)
-        setInviteJoined({ list: (pv && pv.list) || '', by: (pv && pv.by) || '' })
+        setInviteJoined({ list: (pv && pv.list) || '', by: (pv && pv.by) || '', household: !!(pv && pv.household) })
         landingEvent('invite_joined')
+        // Heimili: listinn deilist strax, en kvittanir AÐEINS ef viðkomandi segir já (spurt einu sinni, má breyta í Deila-glugganum)
+        loadHousehold()
+        if (pv && pv.household) setHouseAsk({ listId, list: pv.list || '', by: pv.by || '' })
       })
       .catch((e) => { inviteSettled = true; clearInvite(); reload(); landingEvent('invite_fail'); flash('Boðið gildir ekki lengur: ' + (e.message || ''), { warn: true }) })
   }, [session])
@@ -1268,7 +1303,7 @@ export default function App() {
       )}
       {inviteJoined && (
         <div className="invite-joined">
-          <span><b>Þú ert á listanum{inviteJoined.list ? ' „' + inviteJoined.list + '“' : ''}</b>{inviteJoined.by ? ' sem ' + inviteJoined.by + ' deildi með þér' : ''}. Allt sem þið bætið við eða hakið við sést hjá ykkur báðum.{isAnon ? <> Með því að nota appið samþykkir þú <a href="/personuvernd.html" target="_blank" rel="noopener">persónuverndarstefnuna</a>.</> : null}</span>
+          <span><b>{inviteJoined.household ? 'Þú ert komin(n) í heimilið' : 'Þú ert á listanum'}{inviteJoined.list ? ' „' + inviteJoined.list + '“' : ''}</b>{inviteJoined.by ? ' sem ' + inviteJoined.by + ' deildi með þér' : ''}. Allt sem þið bætið við eða hakið við sést hjá ykkur báðum.{isAnon ? <> Með því að nota appið samþykkir þú <a href="/personuvernd.html" target="_blank" rel="noopener">persónuverndarstefnuna</a>.</> : null}</span>
           <button aria-label="Loka" onClick={() => setInviteJoined(null)}>×</button>
         </div>
       )}
@@ -1311,9 +1346,9 @@ export default function App() {
       </div>
       <div className="body">
         {showHome
-          ? <HomeView name={profile?.name || (session?.user?.email || '').split('@')[0]} summary={homeSum} lists={lists} purchases={purchases} onOpenList={switchList} onOpenSpending={goBudget} canInstall={!!installPrompt} onInstall={doInstall} onOpenReminders={() => setShowNotif(true)} adsEnabled={adsEnabled} bannerEnabled={bannerEnabled} hasSharedList={hasShared} onInvite={inviteHousehold} cashback={myRewards?.balance || 0} onOpenRewards={isAnon ? null : () => setShowRewards(true)} onOpenGriptu={inGriptu ? () => setShowGriptuHome(true) : null} onOpenRestock={() => { const t = lists.find(l => l.id === currentId && l.type === 'shopping') || lists.find(l => l.type === 'shopping'); if (t) switchList(t.id) }} rewardsEnabled={rewardsEnabled} inPilot={inPilot} onScanReceipt={() => { setReceiptListId(null); setShowReceipt(true) }} onOpenReceipts={() => setShowReceipts(true)} wallet={wallet} onOpenWallet={isCloud ? () => setShowWallet(true) : null} staples={staples} onOpenMyList={isCloud ? async () => { let t = lists.find(l => l.id === currentId && l.type === 'shopping') || lists.find(l => l.type === 'shopping'); if (!t) { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } switchList(t.id); setOftenSignal(Date.now()) } : null} onAddStaples={async (names) => { let t = null; for (const n of names) t = await addToShopping(n); flash(names.length + (names.length === 1 ? ' vara sett' : ' vörur settar') + ' á „' + ((t && t.name) || 'innkaupalistann') + '“') }} onDemoReceipt={() => { setReceiptListId(null); setDemoReceipt(true); setShowReceipt(true) }} onNewList={async () => { const names = new Set(lists.map(l => l.name)); let nm = 'Nýr listi', k = 2; while (names.has(nm)) nm = 'Nýr listi ' + (k++); const l = await store.createList(nm, 'shopping'); await reload(l.id); setQuickStart(true); switchList(l.id) }} voiceListName={voiceList ? voiceList.name : ''} watchCount={lists.reduce((n, l) => n + (l.items || []).filter(i => i.watch_id && !i.checked).length, 0)} onWatch={isCloud && session ? async () => { landingEvent('watch_open', { once: false }); let l = lists.find(x => x.type === 'watch'); if (!l) { l = await store.createList('Kaupa seinna', 'watch'); await reload(l.id) } switchList(l.id) } : null} hasWish={lists.some(l => l.type === 'wish')} onWish={isCloud && session ? async () => { landingEvent('wish_open', { once: false }); let l = lists.find(x => x.type === 'wish'); if (!l) { l = await store.createList('Óskalistinn minn', 'wish'); await reload(l.id) } switchList(l.id) } : null} inboxUnread={inboxUnread} inboxLatest={inboxUnread ? (inbox.msgs[0] || {}).title : ''} onOpenInbox={isCloud && session ? () => { landingEvent('inbox_open', { once: false }); setShowInbox(true) } : null} onVoice={canRecord() ? async () => { primeAudio(); let t = voiceList; if (!t) { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } switchList(t.id); setVoiceNow(Date.now()) } : null} onCreateList={async () => { setQuickStart(true); const ex = lists.find(l => l.type === 'shopping'); if (ex) { switchList(ex.id); return } const l = await store.createList('Innkaupalisti', 'shopping'); await reload(l.id); switchList(l.id) }} />
+          ? <HomeView name={profile?.name || (session?.user?.email || '').split('@')[0]} summary={homeSum} lists={lists} purchases={purchases} onOpenList={switchList} onOpenSpending={goBudget} canInstall={!!installPrompt} onInstall={doInstall} onOpenReminders={() => setShowNotif(true)} adsEnabled={adsEnabled} bannerEnabled={bannerEnabled} hasSharedList={hasShared} onInvite={inviteHousehold} onHousehold={startHousehold} household={myHouse} cashback={myRewards?.balance || 0} onOpenRewards={isAnon ? null : () => setShowRewards(true)} onOpenGriptu={inGriptu ? () => setShowGriptuHome(true) : null} onOpenRestock={() => { const t = lists.find(l => l.id === currentId && l.type === 'shopping') || lists.find(l => l.type === 'shopping'); if (t) switchList(t.id) }} rewardsEnabled={rewardsEnabled} inPilot={inPilot} onScanReceipt={() => { setReceiptListId(null); setShowReceipt(true) }} onOpenReceipts={() => setShowReceipts(true)} wallet={wallet} onOpenWallet={isCloud ? () => setShowWallet(true) : null} staples={staples} onOpenMyList={isCloud ? async () => { let t = lists.find(l => l.id === currentId && l.type === 'shopping') || lists.find(l => l.type === 'shopping'); if (!t) { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } switchList(t.id); setOftenSignal(Date.now()) } : null} onAddStaples={async (names) => { let t = null; for (const n of names) t = await addToShopping(n); flash(names.length + (names.length === 1 ? ' vara sett' : ' vörur settar') + ' á „' + ((t && t.name) || 'innkaupalistann') + '“') }} onDemoReceipt={() => { setReceiptListId(null); setDemoReceipt(true); setShowReceipt(true) }} onNewList={async () => { const names = new Set(lists.map(l => l.name)); let nm = 'Nýr listi', k = 2; while (names.has(nm)) nm = 'Nýr listi ' + (k++); const l = await store.createList(nm, 'shopping'); await reload(l.id); setQuickStart(true); switchList(l.id) }} voiceListName={voiceList ? voiceList.name : ''} watchCount={lists.reduce((n, l) => n + (l.items || []).filter(i => i.watch_id && !i.checked).length, 0)} onWatch={isCloud && session ? async () => { landingEvent('watch_open', { once: false }); let l = lists.find(x => x.type === 'watch'); if (!l) { l = await store.createList('Kaupa seinna', 'watch'); await reload(l.id) } switchList(l.id) } : null} hasWish={lists.some(l => l.type === 'wish')} onWish={isCloud && session ? async () => { landingEvent('wish_open', { once: false }); let l = lists.find(x => x.type === 'wish'); if (!l) { l = await store.createList('Óskalistinn minn', 'wish'); await reload(l.id) } switchList(l.id) } : null} inboxUnread={inboxUnread} inboxLatest={inboxUnread ? (inbox.msgs[0] || {}).title : ''} onOpenInbox={isCloud && session ? () => { landingEvent('inbox_open', { once: false }); setShowInbox(true) } : null} onVoice={canRecord() ? async () => { primeAudio(); let t = voiceList; if (!t) { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } switchList(t.id); setVoiceNow(Date.now()) } : null} onCreateList={async () => { setQuickStart(true); const ex = lists.find(l => l.type === 'shopping'); if (ex) { switchList(ex.id); return } const l = await store.createList('Innkaupalisti', 'shopping'); await reload(l.id); switchList(l.id) }} />
           : showBudget
-          ? <BudgetView purchases={purchases} members={people} currentUserId={myId} customCats={customCats} onAddCategory={addCategory} onDeleteCategory={deleteCategory} onSave={addExpense} onUpdate={updatePurchase} onDelete={deletePurchase} onSetCategory={setPurchaseCat} onSetItemCategory={setItemCat} onSetItemsCategory={setItemsCat} onOpenReceipts={() => setShowReceipts(true)} onScanReceipt={() => { setReceiptListId(null); setShowReceipt(true) }} />
+          ? <BudgetView purchases={purchases} members={budgetPeople} currentUserId={myId} customCats={customCats} onAddCategory={addCategory} onDeleteCategory={deleteCategory} onSave={addExpense} onUpdate={updatePurchase} onDelete={deletePurchase} onSetCategory={setPurchaseCat} onSetItemCategory={setItemCat} onSetItemsCategory={setItemsCat} onOpenReceipts={() => setShowReceipts(true)} onScanReceipt={() => { setReceiptListId(null); setShowReceipt(true) }} />
           : tab === 'recipes' && isShopping
             ? <RecipesView onAddRecipe={addRecipe} authorName={session?.user?.email || ''}
                 kronan={kronanOn}
@@ -1323,7 +1358,7 @@ export default function App() {
             : tab === 'griptu' && showGriptuTab
             ? <GriptuTab refreshKey={griptuRefresh} points={myRewards?.balance || 0} onScan={() => { setReceiptListId(list.id); setShowReceipt(true) }} onOpenRewards={() => setShowRewards(true)} onAdd={griptuAdd} onList={griptuInList} />
             : tab === 'spending' && isShopping
-              ? <BudgetView purchases={purchases} members={people} currentUserId={myId} customCats={customCats} onAddCategory={addCategory} onDeleteCategory={deleteCategory} onSave={addExpense} onUpdate={updatePurchase} onDelete={deletePurchase} onSetCategory={setPurchaseCat} onSetItemCategory={setItemCat} onSetItemsCategory={setItemsCat} onOpenReceipts={() => setShowReceipts(true)} onScanReceipt={() => { setReceiptListId(null); setShowReceipt(true) }} />
+              ? <BudgetView purchases={purchases} members={budgetPeople} currentUserId={myId} customCats={customCats} onAddCategory={addCategory} onDeleteCategory={deleteCategory} onSave={addExpense} onUpdate={updatePurchase} onDelete={deletePurchase} onSetCategory={setPurchaseCat} onSetItemCategory={setItemCat} onSetItemsCategory={setItemsCat} onOpenReceipts={() => setShowReceipts(true)} onScanReceipt={() => { setReceiptListId(null); setShowReceipt(true) }} />
               : <ListView isGuest={!!isAnon} items={list.items} listId={list.id} listType={list.type} members={people} kids={kids} completions={completions} rewards={rewards} redemptions={redemptions} currentUserId={myId} catalog={catalog} genericImgs={genericImgs} oftenSignal={oftenSignal} voiceSignal={voiceSignal} voiceNow={voiceNow} quickStart={quickStart} onClearChecked={clearChecked} onScanReceipt={() => { setReceiptListId(list.id); setShowReceipt(true) }} kronanEnabled={kronanOn} onCatalog={saveToCatalog} onCatalogLookup={catalogLookup} onSetQty={setQty} onAdd={addItem} onToggle={toggleItem} onRemove={removeItem} onAssign={assignItem} onSetPoints={setPoints} onSetRecurrence={setRecurrence} onSetReminder={setReminder} onSetReminderFull={setReminderFull} adsEnabled={adsEnabled} bannerEnabled={bannerEnabled} onSetItemImage={setItemImage} onAddSchedule={addSchedule} onNewWeek={newWeek} onCreateKid={createKid} onUpdateKid={updateKid} onDeleteKid={deleteKid} onCreateReward={createReward} onUpdateReward={updateReward} onDeleteReward={deleteReward} onRedeemReward={redeemReward} onDeleteRedemption={deleteRedemption} onRecategorize={recategorize} onSetDue={setDue} onSetWeekday={setWeekday} onSetTime={setTime} rewardProducts={rewardCatalog} />}
       </div>
 
@@ -1365,9 +1400,25 @@ export default function App() {
           onInviteLink={inviteLink}
           onEmail={emailInvite}
           onLeave={(l) => { setSharing(null); deleteList(l) }}
-          onChanged={() => { reload(currentId); loadPurchases() }}
+          onChanged={() => { reload(currentId); loadPurchases(); loadHousehold() }}
           onClose={() => setSharing(null)}
         />
+      )}
+
+      {houseAsk && (
+        <div className="sheet-bg center">
+          <div className="modal" role="dialog" aria-label="Deila kvittunum með heimilinu">
+            <h2>Deila kvittunum með heimilinu?</h2>
+            <p style={{ margin: '4px 0 10px', lineHeight: 1.45 }}>
+              {houseAsk.by ? houseAsk.by + ' bauð þér í heimilið' : 'Þér var boðið í heimilið'}{houseAsk.list ? ' „' + houseAsk.list + '“' : ''}. Innkaupalistinn er þegar sameiginlegur.
+            </p>
+            <p style={{ margin: '0 0 14px', lineHeight: 1.45 }}>
+              Ef þú deilir kvittunum sjá allir í heimilinu <b>allar kvittanirnar þínar</b>, líka eldri, og bókhaldið sýnir útgjöld heimilisins í heild. Þú getur hætt að deila hvenær sem er undir „Deila“ á listanum.
+            </p>
+            <button className="add-recipe-btn" onClick={() => answerHouseAsk(true)}>Já, deila kvittunum mínum</button>
+            <button className="ghost-btn" onClick={() => answerHouseAsk(false)}>Ekki núna, bara listinn</button>
+          </div>
+        </div>
       )}
 
       {pendingRecipe && (

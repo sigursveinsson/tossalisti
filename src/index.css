@@ -2512,6 +2512,9 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 .lp-btn-2 { background: var(--surface); color: var(--text); border: 1.5px solid var(--line); box-shadow: none; font-size: 16px; padding: 14px 16px; }
 .lp-start { gap: 12px; }
 .lp-start-note { text-align: center; color: var(--muted); font-size: 13px; margin: 0; }
+.lp-start-h { text-align: center; font-size: 27px; line-height: 1.15; margin: 0; letter-spacing: -.3px; }
+.lp-start-sub { text-align: center; color: var(--muted); font-size: 15px; line-height: 1.4; margin: 0 0 2px; }
+.lp-start .lp-receipt { max-height: 48vh; } /* fyrirsögn bættist við: hnappurinn verður að sjást án þess að skruna */
 .lp-remind { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .lp-remind > b { font-size: 16px; }
 .lp-remind > span { color: var(--muted); font-size: 14px; margin-bottom: 4px; }

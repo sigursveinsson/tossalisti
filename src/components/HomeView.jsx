@@ -44,7 +44,7 @@ function feedText(g) {
   return `kláraði „${g.item || 'verk'}“${g.n > 1 ? ` (${g.n}×)` : ''}`
 }
 
-export default function HomeView({ name, summary, lists = [], purchases = [], onOpenList, onOpenSpending, canInstall, onInstall, onOpenReminders, adsEnabled, bannerEnabled, hasSharedList = true, onInvite, cashback = 0, onOpenRewards, onOpenGriptu, onOpenRestock, rewardsEnabled = false, inPilot = true, onScanReceipt, onOpenReceipts, onCreateList, onDemoReceipt, wallet = [], onOpenWallet, staples = null, onOpenMyList, onAddStaples, onNewList, onVoice, voiceListName = '', inboxUnread = 0, inboxLatest = '', onOpenInbox, onWish, hasWish = false, onWatch, watchCount = 0 }) {
+export default function HomeView({ name, summary, lists = [], purchases = [], onOpenList, onOpenSpending, canInstall, onInstall, onOpenReminders, adsEnabled, bannerEnabled, hasSharedList = true, onInvite, cashback = 0, onOpenRewards, onOpenGriptu, onOpenRestock, rewardsEnabled = false, inPilot = true, onScanReceipt, onOpenReceipts, onCreateList, onDemoReceipt, wallet = [], onOpenWallet, staples = null, onOpenMyList, onAddStaples, onNewList, onVoice, voiceListName = '', inboxUnread = 0, inboxLatest = '', onOpenInbox, onWish, hasWish = false, onWatch, watchCount = 0, onHousehold, household = null }) {
   const s = summary || { week_points: 0, week_done: 0, feed: [] }
   // „Fylgdu á Facebook“: hverfur fyrir fullt og allt þegar smellt er á það eða það falið
   const [fbShow, setFbShow] = React.useState(() => { try { return !localStorage.getItem('tossa.fb') } catch { return false } })
@@ -209,6 +209,24 @@ export default function HomeView({ name, summary, lists = [], purchases = [], on
           <Go />
         </button>
       )}
+
+      {/* HEIMILI: sameiginlegur listi + kvittanir og bókhald heimilisins í heild. Sýnt þegar notandinn á a.m.k. eina kvittun
+          (þá er eitthvað að deila) eða er þegar í heimili. */}
+      {onHousehold && (household || purchases.length > 0) && (() => {
+        const others = household ? (household.members || []).filter(m => !m.me) : []
+        const sharing = others.filter(m => m.shares).length
+        return (
+          <button className="home-invite" onClick={() => onHousehold()}>
+            <span className="home-invite-ic"><IconUsers size={22} stroke={1.75} /></span>
+            <span className="home-invite-txt">
+              {!household ? <><b>Stofnaðu heimili</b><small>Bjóddu makanum: sameiginlegur listi, kvittanir beggja og útgjöld heimilisins á einum stað</small></>
+                : others.length === 0 ? <><b>Bjóddu í heimilið</b><small>Enginn annar er kominn í „{household.name}“ enn. Sendu boð til að sjá útgjöld heimilisins saman</small></>
+                : <><b>Heimilið: {others.map(m => m.name).join(', ')}</b><small>{!household.i_share ? 'Þú deilir ekki kvittunum þínum enn. Ýttu til að breyta' : sharing === others.length ? 'Kvittanir og bókhald eru sameiginleg' : 'Beðið eftir að ' + others.filter(m => !m.shares).map(m => m.name).join(', ') + ' deili kvittunum sínum'}</small></>}
+            </span>
+            <Go />
+          </button>
+        )
+      })()}
 
       {canInstall && (
         <button className="home-install" onClick={() => onInstall && onInstall()}>

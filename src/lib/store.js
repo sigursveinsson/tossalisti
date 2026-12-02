@@ -461,6 +461,9 @@ const local = {
   async leaveList() { throw new Error('local') },
   async removeMember() { throw new Error('local') },
   async setHousehold() { throw new Error('local') },
+  async myHousehold() { return [] },
+  async createHousehold() { throw new Error('local') },
+  async setShareReceipts() { throw new Error('local') },
   async guestMergeToken() { return null },
   async claimGuest() { return null },
   async acceptInvite() { return null },
@@ -579,6 +582,11 @@ const cloud = {
   async leaveList(id) { const { error } = await supabase.rpc('leave_list', { p_list: id }); if (error) throw error },
   async removeMember(listId, userId) { const { error } = await supabase.rpc('remove_member', { p_list: listId, p_user: userId }); if (error) throw error },
   async setHousehold(listId, on) { const { error } = await supabase.rpc('set_household', { p_list: listId, p_on: !!on }); if (error) throw error },
+  // HEIMILI (1.12.2026): heimilislisti = sameiginlegur listi + kvittanir þeirra sem SJÁLFIR samþykkja að deila (list_members.share_receipts).
+  // myHousehold → [{ list_id, name, owner, i_share, members: [{ id, name, me, shares, owner }] }]
+  async myHousehold() { const { data, error } = await supabase.rpc('my_household'); if (error) throw error; return data || [] },
+  async createHousehold(name) { const { data, error } = await supabase.rpc('create_household', name ? { p_name: name } : {}); if (error) throw error; return data },
+  async setShareReceipts(listId, on) { const { error } = await supabase.rpc('set_share_receipts', { p_list: listId, p_on: !!on }); if (error) throw error },
   async addItem(listId, name, opts = {}) {
     const { points, dept, weekday, time, assignee, image, sku, price, source } = opts
     const { data: { user } } = await supabase.auth.getUser()
