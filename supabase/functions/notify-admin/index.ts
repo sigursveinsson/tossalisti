@@ -32,10 +32,10 @@ function wrap(title: string, body: string) {
     '<p style="margin-top:28px;font-size:12px;color:#777">Sjálfvirk tilkynning frá Tossalista / Gríptu.</p></div>'
 }
 
-async function send(key: string, from: string, to: string, subject: string, html: string) {
+async function send(key: string, from: string, to: string, subject: string, html: string, replyTo?: string) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [to], subject, html }),
+    body: JSON.stringify({ from, to: [to], subject, html, ...(replyTo ? { reply_to: replyTo } : {}) }),
   })
   if (!r.ok) throw new Error('resend ' + r.status + ' ' + (await r.text()))
 }
@@ -102,6 +102,15 @@ Deno.serve(async (request) => {
       '</ul><p>Kvittunin var grunsamleg eða kóðar búnir. <a href="' + APP + '">Verðlaunakerfi → Vinningar úr herferðum</a></p>')
     if (scanAlert) parts.push('<h3 style="font-size:15px;color:#b42318">Skönnun: ' + bad + ' af ' + n + ' kvittunum klikkuðu síðustu 24 klst (' + Math.round(bad / n * 100) + '%)</h3>' +
       '<p>Skoðaðu Stjórnborð → Tölfræði → Kvittanaskönnun.</p>')
+    // --- Skilaboð frá notendum (Tilkynningar → „Senda okkur skilaboð“): einn póstur á skilaboð, svar fer beint á notandann ---
+    for (const r of rows.filter((r) => r.kind === 'user_message')) {
+      const who = (r.payload.name ? esc(r.payload.name) + ' · ' : '') + (r.payload.user_email ? esc(r.payload.user_email) : 'gestur án netfangs (ekki hægt að svara)')
+      await send(key, from, admin, 'Tossalisti: skilaboð frá ' + (r.payload.name || r.payload.user_email || 'gesti'),
+        wrap('Skilaboð frá notanda', '<p style="color:#555">' + who + '</p><blockquote style="margin:12px 0;padding:10px 14px;border-left:3px solid #15315e;background:#f5f7fb;white-space:pre-wrap">' + esc(r.payload.body) + '</blockquote>' +
+          (r.payload.user_email ? '<p>Svaraðu þessum pósti til að svara notandanum beint.</p>' : '')),
+        r.payload.user_email || undefined)
+      sent++
+    }
     if (parts.length) {
       await send(key, from, admin, 'Gríptu: ' + [down.length && 'KVITTANALESTUR NIÐRI', rev.length && rev.length + ' vinningar í yfirferð', prod.length && prod.length + ' vörur í bið', req.length && req.length + ' útleysingar', scanAlert && 'skönnunarbilanir'].filter(Boolean).join(', '),
         wrap('Það bíður þín', parts.join('')))

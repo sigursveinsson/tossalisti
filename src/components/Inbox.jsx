@@ -36,6 +36,17 @@ export default function Inbox({ msgs = [], seen, isAdmin, hasEmail, onSettings, 
     try { await store.setNotifSettings(p) } catch (e) {}
   }
   const isNew = (m) => !seen || new Date(m.created_at).getTime() > new Date(seen).getTime()
+  // Skilaboð til stjórnanda (user_messages → notify-admin sendir í tölvupósti, svar fer á netfang notandans)
+  const [fb, setFb] = useState('')
+  const [fbState, setFbState] = useState(null) // null | 'busy' | 'sent' | villutexti
+  const sendFb = async () => {
+    const t = fb.trim()
+    if (t.length < 2 || fbState === 'busy') return
+    setFbState('busy')
+    const { error } = await supabase.rpc('send_user_message', { p_body: t })
+    if (error) { setFbState(error.message || 'Tókst ekki að senda. Reyndu aftur.'); return }
+    setFb(''); setFbState('sent'); landingEvent('user_message_sent', { once: false })
+  }
 
   const send = async () => {
     if (!title.trim() || busy) return
@@ -82,6 +93,18 @@ export default function Inbox({ msgs = [], seen, isAdmin, hasEmail, onSettings, 
           </div>
         ))}
         {hasEmail && ns && ns.price_email && msgs.some(m => m.kind === 'price') && <p className="inbox-foot">Verðlækkanir koma líka í tölvupósti. Þú breytir því undir tannhjólinu hér efst.</p>}
+        {!isAdmin && (
+          <div className="inbox-compose">
+            <div className="modal-label">Senda okkur skilaboð</div>
+            {fbState === 'sent'
+              ? <p className="inbox-foot">Takk! Skilaboðin bárust. {hasEmail ? 'Við svörum í tölvupósti.' : 'Stofnaðu aðgang ef þú vilt fá svar.'} <button className="linklike" onClick={() => setFbState(null)}>Senda önnur</button></p>
+              : (<>
+                <textarea value={fb} onChange={e => setFb(e.target.value)} placeholder="Spurning, hugmynd eða eitthvað sem virkar ekki?" rows={3} maxLength={2000} />
+                {fbState && fbState !== 'busy' && <p className="ns-err">{fbState}</p>}
+                <button className="primary-btn" disabled={fb.trim().length < 2 || fbState === 'busy'} onClick={sendFb}>{fbState === 'busy' ? 'Sendi…' : 'Senda'}</button>
+              </>)}
+          </div>
+        )}
         {isAdmin && (
           <div className="inbox-compose">
             <div className="modal-label">Senda öllum (aðeins stjórnandi)</div>

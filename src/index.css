@@ -2383,6 +2383,7 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 /* Óskalisti */
 .home-quick button.hq-wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;min-height:0;}
 .home-quick button.hq-wide>span:last-child{display:flex;flex-direction:column;gap:2px;}
+.home-quick button.hq-wide.hq-new{border-color:#f5a623;background:#fff8ea;}
 .wish-share{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--surface-2,#eef1f6);}
 .wish-share>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
 .wish-share b{font-size:14px;color:var(--navy);}
