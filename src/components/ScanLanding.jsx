@@ -311,9 +311,8 @@ export default function ScanLanding({ onEnterApp }) {
     <div className="lp lp-start">
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onCamFile} />
       <input ref={galRef} type="file" accept="image/*" hidden onChange={onGalFile} />
-      {/* Tengir við auglýsinguna („Hvert fóru peningarnir?“): áður var hér aðeins mynd af kvittun og hnappur, og ~90% ýttu ekki á neitt */}
-      <h1 className="lp-start-h">Hvert fóru peningarnir?</h1>
-      <p className="lp-start-sub">Ýttu á hnappinn og sjáðu hvað Tossalisti les úr þessari kvittun.</p>
+      {/* 3.12.2026: fyrirsögn („Hvert fóru peningarnir?“) + minni kvittunarmynd FJARLÆGÐ. Eftir að hún kom inn (2.12. kl. 9)
+          helmingaðist þátttaka: prufukvittun 13% → 7%, eigin kvittun 7% → 2% gesta. Stór kvittun + einn hnappur virkar betur. */}
       <div className="lp-receipt">
         <img src={DEMO_IMG} alt="Kvittun úr Bónus" />
       </div>
