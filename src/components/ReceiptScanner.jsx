@@ -377,7 +377,7 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
             )}
             {items.length === 0 && failed === 'network' && <div className="receipt-fail"><b>Náði ekki sambandi við kvittanalesarann.</b> Athugaðu netið og reyndu aftur með „Skanna aftur“, eða skráðu línurnar handvirkt.</div>}
             {items.length === 0 && failed === 'decode' && <div className="receipt-fail"><b>Náði ekki að opna myndina.</b> Prófaðu að taka myndina beint með myndavélinni í stað þess að velja úr myndasafni.</div>}
-            {items.length === 0 && failed === 'blurry' && <div className="receipt-fail"><b>Appið gat ekki lesið kvittunina af þessari mynd.</b> Leggðu kvittunina á borð, komdu nær svo hún fylli breidd myndarinnar, í góðri birtu og án skugga. Ef hún er löng, taktu hana í hlutum.</div>}
+            {items.length === 0 && failed === 'blurry' && <div className="receipt-fail"><b>Appið gat ekki lesið kvittunina af þessari mynd.</b> Leggðu kvittunina á borð, komdu nær svo hún fylli breidd myndarinnar, í góðri birtu og án skugga. Ef hún er löng, taktu hana í hlutum. Stóran reikning (t.d. A4) er best að mynda með venjulegu myndavélinni í símanum og velja svo úr myndasafni.</div>}
             {items.length === 0 && failed === 'empty' && <div className="receipt-fail"><b>Kvittanalesarinn fann engar vörur á myndinni.</b> Er myndin skýr og kvittunin öll í ramma? Reyndu aftur eða skráðu handvirkt.</div>}
             {items.length === 0 && failed === 'nolines' && <div className="receipt-demo-note"><b>Engar vörulínur eru á þessari kvittun</b>, bara upphæðin (t.d. posakvittun). Verslun, dagsetning og upphæð eru skráð hér að ofan — lagaðu ef þarf og ýttu á <b>Vista kvittun</b>.</div>}
             {items.length === 0 && !failed && <p className="muted-p">Engar línur lásust — bættu þeim við handvirkt.</p>}
@@ -390,6 +390,9 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
                 <b>Þetta er löng kvittun</b>
                 <span>Á einni mynd verða stafirnir of smáir til að lesa allar línurnar rétt. Taktu hana í 2–4 hlutum, ofan frá og niður. Hlutarnir mega skarast.</span>
                 <button className="add-recipe-btn" onClick={() => { landingEvent('scan_long_multi', { once: false }); startMulti() }}><IconCamera size={18} stroke={1.9} /> Taka kvittunina í hlutum</button>
+                {/* A4-reikningar o.fl.: venjulega myndavél símans gefur 4–8× stærri mynd en myndavélin inni í appinu */}
+                <span className="receipt-long-alt">Stór reikningur (t.d. A4)? Taktu mynd með venjulegu myndavélinni í símanum og veldu hana hér. Hún er skarpari en myndavélin í appinu.</span>
+                <button className="ghost-btn" onClick={() => { landingEvent('scan_long_gallery', { once: false }); setMulti(false); galleryRef.current && galleryRef.current.click() }}>Velja mynd úr myndasafni</button>
               </div>
             )}
             {failed !== 'nolines' && !longSuggest && (failed === 'blurry' || (scanCheck && scanCheck.ok === false)) && <button className="ghost-btn receipt-rescan" onClick={startMulti}>Taka kvittunina í hlutum (betra fyrir langar kvittanir)</button>}
