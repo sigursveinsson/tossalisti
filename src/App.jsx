@@ -65,6 +65,7 @@ import Inbox from './components/Inbox.jsx'
 import KronanConnect from './components/KronanConnect.jsx'
 import { shouldAutoGuest, landingEvent, startAppTracking, shouldEscape, noteEscaped, escapeTarget, androidIntentUrl } from './lib/landing.js'
 import { pushSupported, enablePush } from './lib/push.js'
+import { receiptInsight } from './lib/receiptInsight.js'
 import { celebrate, celebrateLevelUp } from './lib/celebrate.js'
 import { runMailAuto } from './lib/mailAuto.js'
 import { totalPoints, levelFor } from './lib/gamify.js'
@@ -866,7 +867,7 @@ export default function App() {
       const s = await store.getNotifSettings()
       if (s && (s.push_enabled || s.reminder_email)) { localStorage.setItem('tossa.remindAsked', '1'); return }
     } catch { return }
-    setTimeout(() => { setRemindMsg(''); setRemindAsk(true); landingEvent('remind_ask_shown') }, 1800)
+    setTimeout(() => { setRemindMsg(''); setRemindAsk(true); landingEvent('remind_ask_shown') }, 9000) // eftir innsýnina (2,5 s + 8 s sýning)
   }
   const closeRemind = (ev) => { try { localStorage.setItem('tossa.remindAsked', '1') } catch {} ; setRemindAsk(false); if (ev) landingEvent(ev) }
   const remindPush = async () => {
@@ -894,6 +895,19 @@ export default function App() {
     catch (e) { setRemindMsg('Tókst ekki að vista. Reyndu aftur.') }
     finally { setRemindBusy(false) }
   }
+  // Innsýn eftir hverja kvittun (lib/receiptInsight.js): birtist þegar „Kvittun skráð“/stigaskilaboðin eru farin
+  const showInsight = () => {
+    if (!isCloud || !session) return
+    setTimeout(async () => {
+      try {
+        const all = await store.getPurchases()
+        const mine = (all || []).filter(p => p.user_id === myId)
+        const newest = mine.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0]
+        const ins = receiptInsight(newest, all || [])
+        if (ins) { flash(ins.text, { ms: 8000 }); landingEvent('insight_' + ins.type, { once: false }) }
+      } catch {}
+    }, 2500)
+  }
   const savePurchase = async (purchase) => {
     const r = await store.addPurchase({ ...purchase, list_id: list?.id || null })
     // Merkja vörur á listanum sem keyptar ef þær passa við kvittunina
@@ -909,6 +923,7 @@ export default function App() {
     else if (checked) flash(checked + ' vörur merktar keyptar')
     else if (r && REWARD_NOTE[r.rewardNote] && r.rewardNote !== 'already' && r.rewardNote !== 'disabled') flash(REWARD_NOTE[r.rewardNote], { warn: true })
     else flash('Kvittun skráð')
+    showInsight()
     maybeAskRemind()
   }
   // Af hverju kvittun gaf engin stig — notandinn á að skilja það án þess að skrifa okkur.
@@ -948,6 +963,7 @@ export default function App() {
     if (r && r.earned > 0) flash(`+${Math.round(r.earned)} Gríptu stig!${r.rewardNote === 'outside_campaign' ? ' Varan á kvittuninni er utan herferðartímabils, svo aðeins kvittanastig.' : r.rewardNote === 'unverified' ? ' Aðeins kvittanastig — línurnar stemmdu ekki við samtöluna. Skannaðu nær fyrir vörustig.' : ''}`, ['outside_campaign', 'unverified'].includes(r.rewardNote) ? { warn: true } : {})
     else if (r && REWARD_NOTE[r.rewardNote] && r.rewardNote !== 'already' && r.rewardNote !== 'disabled') flash(REWARD_NOTE[r.rewardNote], { warn: true })
     else flash(opts && opts.auto ? 'Kvittunin er vistuð. Þú getur breytt henni eða eytt hér í bókhaldinu.' : 'Kvittun skráð')
+    showInsight()
     maybeAskRemind()
   }
   const deletePurchase = async (id) => { await store.deletePurchase(id); await loadPurchases() }
