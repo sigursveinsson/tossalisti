@@ -487,12 +487,8 @@ export default function App() {
   const inviteHousehold = async () => {
     const l = lists.find(x => x.id === currentId && x.owner === myId && x.type === 'shopping') || lists.find(x => x.owner === myId && x.type === 'shopping') || lists.find(x => x.owner === myId)
     if (!l) return
-    try {
-      const token = await store.createInvite(l.id)
-      const url = `${location.origin}/?invite=${token}`
-      if (navigator.share) { try { await navigator.share({ title: 'Tossalisti', text: 'Komdu með mér á listann í Tossalista 🛒', url }) } catch {} }
-      else { openShare(l) }
-    } catch { openShare(l) }
+    // Deilingarglugginn sækir hlekkinn strax og býður upp á Senda/SMS/Messenger/Póst (beint navigator.share eftir netkall brást á iPhone)
+    openShare(l)
   }
 
   // Sameiginlegur vörubanki (myndir úr skönnun)

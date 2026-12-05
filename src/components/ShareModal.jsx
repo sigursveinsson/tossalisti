@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { IconLink, IconShare, IconX, IconUserMinus, IconHome } from '@tabler/icons-react'
 import { store } from '../lib/store.js'
+import { landingEvent } from '../lib/landing.js'
 
 export default function ShareModal({ list, inviterName, myId, onInviteLink, onEmail, onLeave, onChanged, onClose }) {
   const isOwner = !list.owner || list.owner === myId
@@ -56,21 +57,35 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
     if (url) setLink(url)
     return url
   }
+  // 5.12.2026: af 26 boðshlekkjum voru aðeins 4 opnaðir. Hlekkurinn var búinn til (netkall) EFTIR smellinn og
+  // iPhone/Safari leyfir þá ekki deilingarvalmyndina (smellurinn „rennur út“ á meðan beðið er) → ekkert gerðist.
+  // Nú er hlekkurinn sóttur um leið og glugginn opnast, svo „Senda“ opnar valmyndina strax.
+  useEffect(() => { ensureLink() }, [list.id])
 
+  const sent = (channel) => { try { landingEvent('share_' + channel, { once: false }) } catch {} }
+  const copyText = async (url) => {
+    try { await navigator.clipboard.writeText(message + ' ' + url); setStatus('Skilaboð og hlekkur afrituð. Límdu þau í Messenger, Instagram, SMS eða hvar sem er.'); return true }
+    catch (e) { window.prompt('Afritaðu og sendu:', message + ' ' + url); return false }
+  }
   const shareNative = async () => {
-    const url = await ensureLink()
+    const url = link || await ensureLink()
     if (!url) return
     if (navigator.share) {
-      try { await navigator.share({ title: 'Tossalisti', text: message, url }) } catch (e) { /* notandi hætti við */ }
-    } else {
-      try { await navigator.clipboard.writeText(message + ' ' + url); setStatus('Skilaboð afrituð — límdu þau í SMS eða spjall.') } catch (e) { setStatus('') }
-    }
+      try { await navigator.share({ title: 'Tossalisti', text: message, url }); sent('native') }
+      catch (e) { if (e && e.name !== 'AbortError') { await copyText(url); sent('native_fallback') } }
+    } else { await copyText(url); sent('copy') }
   }
-
   const copyLink = async () => {
-    const url = await ensureLink()
-    if (url) { try { await navigator.clipboard.writeText(message + ' ' + url); setStatus('Skilaboð afrituð.') } catch (e) {} }
+    const url = link || await ensureLink()
+    if (url && await copyText(url)) sent('copy')
   }
+  const enc = encodeURIComponent
+  const channels = link ? [
+    { k: 'sms', label: 'SMS', href: 'sms:?&body=' + enc(message + ' ' + link) },
+    ...(/Android|iPhone|iPad/i.test(navigator.userAgent) ? [{ k: 'messenger', label: 'Messenger', href: 'fb-messenger://share?link=' + enc(link) }] : []),
+    { k: 'whatsapp', label: 'WhatsApp', href: 'https://wa.me/?text=' + enc(message + ' ' + link) },
+    { k: 'email', label: 'Tölvupóstur', href: 'mailto:?subject=' + enc('Boð á Tossalista') + '&body=' + enc(message + '\n\n' + link) },
+  ] : []
 
   // Bjóða með netfangi: Tossalisti sendir viðtakandanum póst með boðshlekk (App.emailInvite → invite-email).
   // Áður gerðist ekkert sýnilegt og enginn póstur fór nema viðtakandinn væri þegar með aðgang.
@@ -92,13 +107,14 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
       <div className="modal" onClick={e => e.stopPropagation()}>
         <h2>{household ? 'Heimilið' : 'Deila'} „{list.name}“ <button className="x" onClick={onClose} aria-label="Loka"><IconX size={20} stroke={1.75} /></button></h2>
 
-        <button className="add-recipe-btn" style={{ marginTop: 4 }} onClick={shareNative} disabled={busy}>
-          <IconShare size={18} stroke={1.9} /> Senda boðshlekk
+        <button className="add-recipe-btn" style={{ marginTop: 4 }} onClick={shareNative} disabled={busy && !link}>
+          <IconShare size={18} stroke={1.9} /> {link ? 'Senda boð' : 'Útbý hlekk…'}
         </button>
-        <button className="ghost-btn" onClick={copyLink} disabled={busy}><IconLink size={18} stroke={1.75} /> Afrita hlekk</button>
-
-        {link && <p style={{ fontSize: 12, color: 'var(--muted)', wordBreak: 'break-all', marginTop: 8 }}>{link}</p>}
-        <p className="signin-note" style={{ marginTop: 8 }}>{household ? 'Sá sem opnar hlekkinn kemst á listann og er spurður hvort hann vilji deila kvittunum sínum með heimilinu.' : 'Hver sem opnar hlekkinn gengur beint í listann.'}</p>
+        {link && <div className="share-channels">
+          {channels.map(c => <a key={c.k} className="share-ch" href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noopener" onClick={() => sent(c.k)}>{c.label}</a>)}
+          <button className="share-ch" onClick={copyLink}><IconLink size={15} stroke={1.75} style={{ verticalAlign: -2 }} /> Afrita</button>
+        </div>}
+        <p className="signin-note" style={{ marginTop: 8 }}>{household ? 'Sá sem opnar hlekkinn sér listann strax, án skráningar, og er spurður hvort hann vilji deila kvittunum sínum með heimilinu.' : 'Sá sem opnar hlekkinn sér listann strax og getur bætt við og hakað við, án skráningar.'}</p>
 
         <div className="modal-label">Eða bjóða með netfangi</div>
         <div className="newrow">
