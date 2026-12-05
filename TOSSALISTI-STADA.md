@@ -4,7 +4,7 @@ _Uppfært: 10. júní 2026. Þetta skjal er til að opna nýja Cowork-lotu með 
 
 ## „PRÓFA APPIÐ STRAX“ Á LENDINGARSÍÐUNNI (5. des 2026) — FRAMENDI BÍÐUR PUSH
 - Tilefni (Sverrir): gestir af Facebook sáu enga áberandi leið beint inn í appið; héldu að þeir þyrftu að skrá sig.
-- `ScanLanding.jsx`: föst appelsínugul stika neðst á öllum skjám lendingarsíðunnar (upphafsskjár, niðurstöðusíða, skráningarformið): „Prófa appið strax — án skráningar“ + persónuverndarlína. Felur sig á meðan slegið er inn (lyklaborð) og á meðan innbyggða myndavélin er opin.
+- `ScanLanding.jsx`: gulur takki „Prófa appið strax — án skráningar“ undir „Taka mynd / Velja úr safni“ á upphafsskjá og niðurstöðusíðu. Flæðið að öðru leyti ÓBREYTT. (Fyrsta útgáfan 2344eb5 var föst stika neðst sem huldi hnappana; Sverrir: „of miklu breytt“ → færð í venjulegan takka.)
 - Smellur: `window.__tossaGuest = true` → `onEnterApp()` án endurhleðslu → `shouldAutoGuest()` (`lib/landing.js`) stofnar nafnlausan gestaaðgang → velkomuskjár gesta (Skanna kvittun / Segðu hvað vantar / Búa til innkaupalista). Virkar eins í Facebook-vafranum (engin síðuskipti, ekkert Google).
 - Atburðir: `lp_go` + `lp_go_start` / `lp_go_result` (hvar ýtt var). Bera saman við `lp_scan`, `lp_try_guest*`, `lp_pick*`, `auto_guest_ok`.
 - Innskráningarsíðan (`Auth.jsx`) var þegar með „Prófa strax — án skráningar“ efst; óbreytt.
@@ -1149,3 +1149,4 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Fyrsta raunverulega rafræna kvittunin kom 3.12 (PDF). 6 hafa sótt kvittananetfang. Áminning eftir 7 daga + leiðbeiningar um sjálfvirka áframsendingu: bíða þar til fleiri notendur.
 - TIL MINNIS (Sverrir 4.12): Mánaðamótaherferðir byrja fyrr, u.þ.b. 3–4 dögum fyrir mánaðamót og standa 1–2 daga fram yfir. Fólk hugsar mest um peninga rétt fyrir útborgun, minna eftir. Næsta tækifæri: ~27.12–2.1 (athuga jólaáhrif) og ~27.1–2.2. Stöðluð áætlun: hærri dagsfjárhæð í stuttan tíma.
 - Markhópur (Sverrir 4.12): 30–50 ára er kjarnahópurinn (mestu heimilisútgjöldin, verslar mest). Halda því. Yngri hópur (t.d. 20–30) þegar Gríptu-verðlaun fara í loftið. 4.12 til kl. 15: færri gestir (26 vs 72) en tvöfalt hlutfall sem skannar (15% vs 8%).
+- 4.12 með 30–50: CPM 838, LPV 43 (~92 kr/stk vs ~21), FB eyddi í stökkum (kl. 17 og 23 ~1.250 kr hvort). 5.12: víkkað í 25–55, reels overlay tekið út, Advantage+ audience áfram af. Lærdómur: ekki of þröngt með lítilli fjárhæð og stuttri herferð.

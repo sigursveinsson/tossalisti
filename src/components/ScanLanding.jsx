@@ -130,7 +130,7 @@ export default function ScanLanding({ onEnterApp }) {
     window.__tossaScanFile = f
     onEnterApp()
   }
-  // 5.12.2026: „Prófa appið strax“ á öllum skjám lendingarsíðunnar (Sverrir: engin áberandi leið beint inn í appið,
+  // 5.12.2026: „Prófa appið strax“ á báðum skjám lendingarsíðunnar (Sverrir: engin áberandi leið beint inn í appið,
   // þeir sem vildu prófa héldu að þeir þyrftu að skrá sig). Fer inn sem gestur (nafnlaus aðgangur, App.jsx →
   // shouldAutoGuest les window.__tossaGuest) og lendir á velkomuskjá gesta. Engin endurhleðsla: virkar líka í Facebook-vafranum.
   const enterGuest = () => {
@@ -138,19 +138,10 @@ export default function ScanLanding({ onEnterApp }) {
     window.__tossaGuest = true
     if (onEnterApp) onEnterApp(); else goApp(false)
   }
-  // Stikan neðst felur sig á meðan slegið er inn (annars hylur hún reitinn þegar lyklaborðið er uppi)
-  const [typing, setTyping] = useState(false)
-  useEffect(() => {
-    const isField = (t) => t && /^(INPUT|TEXTAREA)$/.test(t.tagName) && t.type !== 'checkbox' && t.type !== 'file'
-    const on = (e) => { if (isField(e.target)) setTyping(true) }
-    const off = (e) => { if (isField(e.target)) setTimeout(() => setTyping(!!isField(document.activeElement)), 50) }
-    document.addEventListener('focusin', on); document.addEventListener('focusout', off)
-    return () => { document.removeEventListener('focusin', on); document.removeEventListener('focusout', off) }
-  }, [])
-  const goBar = typing || live ? null : (
+  // 5.12 (Sverrir): flæðið óbreytt, aðeins gulur takki sem fer beint inn í appið (ekki föst stika sem hylur hnappana)
+  const goBtn = (
     <div className="lp-go">
       <button className="lp-go-btn" onClick={enterGuest}>Prófa appið strax <small>án skráningar</small></button>
-      <p>Ókeypis. Með því að halda áfram samþykkir þú <a href="/personuvernd.html" target="_blank" rel="noopener">persónuverndarstefnuna</a>.</p>
     </div>
   )
   const startCam = (ev) => {
@@ -331,7 +322,7 @@ export default function ScanLanding({ onEnterApp }) {
 
   // 1) Mynd af kvittun + hnappur  ·  2) biðgluggi
   if (phase !== 'result') return (
-    <div className="lp lp-start lp-has-go">
+    <div className="lp lp-start">
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onCamFile} />
       <input ref={galRef} type="file" accept="image/*" hidden onChange={onGalFile} />
       {/* 3.12.2026: fyrirsögn („Hvert fóru peningarnir?“) + minni kvittunarmynd FJARLÆGÐ. Eftir að hún kom inn (2.12. kl. 9)
@@ -345,6 +336,7 @@ export default function ScanLanding({ onEnterApp }) {
       <p className="lp-start-note">Prufukvittun · ókeypis · engin skráning</p>
       <p className="lp-own-h">Ertu með kvittun við höndina? Skannaðu þína:</p>
       {ownBtns('start')}
+      {goBtn}
       {failBox}
       {liveCam}
       {phase === 'reading' && (
@@ -352,13 +344,12 @@ export default function ScanLanding({ onEnterApp }) {
           <div className="lp-wait-box"><span className="lp-spin" /> Les kvittunina…</div>
         </div>
       )}
-      {goBar}
     </div>
   )
 
   // 3) Niðurstaðan: mánuðurinn í grafi + skráning
   return (
-    <div className="lp lp-res lp-has-go">
+    <div className="lp lp-res">
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onCamFile} />
       <input ref={galRef} type="file" accept="image/*" hidden onChange={onGalFile} />
       {liveCam}
@@ -396,6 +387,7 @@ export default function ScanLanding({ onEnterApp }) {
         <h2>Prófaðu með þinni kvittun</h2>
         <p>Engin skráning. Taktu mynd af kvittun, eða veldu mynd sem þú átt í símanum, og sjáðu hana flokkaða.</p>
         {ownBtns('res')}
+        {goBtn}
         {failBox}
 
         <div className="lp-remind">
@@ -436,7 +428,6 @@ export default function ScanLanding({ onEnterApp }) {
         </div>}
         <p className="lp-legal">Með skráningu samþykkir þú <a href="/personuvernd.html" target="_blank" rel="noopener">persónuverndarstefnuna</a>.</p>
       </div>
-      {goBar}
     </div>
   )
 }
