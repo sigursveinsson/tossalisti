@@ -243,6 +243,7 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
     }
   }
   const startVoice = async () => {
+    try { localStorage.setItem('tossa.voiceUsed', '1') } catch {} // ábendingaspjaldið „Prófaðu að tala inn“ hverfur
     setVoiceErr(''); setVoiceRes(null); setVoiceSecs(0)
     try {
       recRef.current = await startRecording({ onLevel: setVoiceLevel })

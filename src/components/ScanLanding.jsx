@@ -44,7 +44,34 @@ const STORES = VISITS.map(([name, vs]) => ({ name, n: vs.length, total: vs.reduc
 const MONTH_TOTAL = STORES.reduce((a, s) => a + s.total, 0)
 const RECEIPTS = STORES.reduce((a, s) => a + s.n, 0)
 
-export default function ScanLanding({ onEnterApp }) {
+// /jol — jólaútgáfa (desember–janúar): prufukvittun með jólagjöfum, niðurstaðan sýnir ábyrgð og skilafrest
+// í stað mánaðarbókhalds. Verslunin er tilbúin („dæmi“), ekki raunveruleg keðja.
+const JOL_STORE = 'Raftækja- og gjafabúðin'
+const JOL_DATE = '18.12.2026'
+const JOL_ITEMS = [
+  // [heiti, verð, ábyrgð (ár) eða 0, skila fyrir]
+  ['Þráðlaus heyrnartól', 34990, 2, '15.1.2027'],
+  ['Kaffivél m. flóara', 59990, 2, '15.1.2027'],
+  ['LEGO kubbasett', 12990, 0, '15.1.2027'],
+  ['Ullarpeysa, M', 14990, 0, '15.1.2027'],
+]
+const JOL_TOTAL = JOL_ITEMS.reduce((a, [, p]) => a + p, 0)
+function JolReceipt() {
+  return (
+    <div className="lp-jolrc" aria-label="Prufukvittun með jólagjöfum">
+      <b className="lp-jolrc-store">{JOL_STORE}</b>
+      <small>Smáralind · {JOL_DATE} · kl. 16:42</small>
+      <div className="lp-jolrc-lines">
+        {JOL_ITEMS.map(([n, p]) => <div key={n}><span>{n}</span><span>{kr(p)}</span></div>)}
+      </div>
+      <div className="lp-jolrc-tot"><span>Samtals</span><span>{kr(JOL_TOTAL)}</span></div>
+      <small>Skilafrestur á jólagjöfum til 15. janúar. Geymið kvittunina.</small>
+    </div>
+  )
+}
+
+export default function ScanLanding({ onEnterApp, variant }) {
+  const jol = variant === 'jol'
   const [phase, setPhase] = useState('start') // start | reading | result
   // „Skanna mína kvittun“ opnar myndavélina BEINT héðan (innan smellsins — símar opna ekki myndavél án smells).
   // Myndin fer með inn í appið án endurhleðslu og er lesin strax. Áður: síðuskipti → skanni → annar hnappur.
@@ -232,6 +259,7 @@ export default function ScanLanding({ onEnterApp }) {
 
   useEffect(() => {
     landingEvent('lp_view')
+    if (jol) landingEvent('lp_jol_view') // jólagestir aðgreindir í tölfræðinni (sami gestur → sömu lp_* atburðir)
     try {
       const ua = navigator.userAgent || '', ia = inAppPlatform()
       landingEvent('lp_plat_' + (ia ? ia + '_inapp' : /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/i.test(ua) ? 'ios' : 'desktop'))
@@ -255,7 +283,7 @@ export default function ScanLanding({ onEnterApp }) {
     } catch {}
   }, [])
   useEffect(() => {
-    document.title = 'Skannaðu kvittun | Tossalisti'
+    document.title = jol ? 'Jólakvittanirnar á einum stað | Tossalisti' : 'Skannaðu kvittun | Tossalisti'
     // Auglýsingasíða: ekki í leitarvélum (efnissíðurnar sjá um það)
     try { const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m) } catch {}
   }, [])
@@ -327,9 +355,9 @@ export default function ScanLanding({ onEnterApp }) {
       <input ref={galRef} type="file" accept="image/*" hidden onChange={onGalFile} />
       {/* 3.12.2026: fyrirsögn („Hvert fóru peningarnir?“) + minni kvittunarmynd FJARLÆGÐ. Eftir að hún kom inn (2.12. kl. 9)
           helmingaðist þátttaka: prufukvittun 13% → 7%, eigin kvittun 7% → 2% gesta. Stór kvittun + einn hnappur virkar betur. */}
-      <div className="lp-receipt">
+      {jol ? <JolReceipt /> : <div className="lp-receipt">
         <img src={DEMO_IMG} alt="Kvittun úr Bónus" />
-      </div>
+      </div>}
       {/* 1.12: blái hnappurinn skannar PRUFUKVITTUNINA (virkar alltaf, líka í Facebook-vafranum). Eigin kvittun er
           aukaleið hér og aðalhnappur á niðurstöðusíðunni. Áður opnaði blái hnappurinn myndavélina og enginn komst í gegn. */}
       <button className="lp-btn" onClick={scan} disabled={phase === 'reading'}><IconScan size={22} stroke={2} /> Skanna kvittunina</button>
@@ -353,6 +381,23 @@ export default function ScanLanding({ onEnterApp }) {
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onCamFile} />
       <input ref={galRef} type="file" accept="image/*" hidden onChange={onGalFile} />
       {liveCam}
+      {jol ? <>
+        <div className="lp-done"><span className="lp-ok"><IconCheck size={18} stroke={2.6} /></span> Kvittun lesin: {JOL_ITEMS.length} gjafir · {kr(JOL_TOTAL)}</div>
+        <h1 className="lp-h1">Kvittunin er geymd. Fresturinn líka.</h1>
+        <p className="lp-sub">Þú þarft ekki að leita að kvittuninni í janúar. Appið man skilafrestinn og ábyrgðina og minnir þig á áður en fresturinn rennur út.</p>
+        <div className="lp-chart-card lp-jolres">
+          {JOL_ITEMS.map(([n, p, w, ret]) => (
+            <div className="lp-jolres-row" key={n}>
+              <span className="lp-store-n"><b>{n}</b><small>{kr(p)}</small></span>
+              <span className="lp-jolres-tags">
+                <em className="ret">Skila fyrir {ret}</em>
+                {w > 0 && <em className="war">Ábyrgð til 18.12.{2026 + w}</em>}
+              </span>
+            </div>
+          ))}
+          <p className="lp-note">Sýnidæmi. Kvittanir úr netverslun geturðu líka áframsent á þitt eigið kvittananetfang.</p>
+        </div>
+      </> : <>
       <div className="lp-done"><span className="lp-ok"><IconCheck size={18} stroke={2.6} /></span> Kvittun lesin: Bónus · {kr(DEMO_TOTAL)} · 11 vörur flokkaðar</div>
 
       <h1 className="lp-h1">Svona lítur mánuðurinn út</h1>
@@ -382,10 +427,11 @@ export default function ScanLanding({ onEnterApp }) {
         </div>
         <p className="lp-note">Sýnidæmi: fjögurra manna heimili.</p>
       </div>
+      </>}
 
       <div className="lp-signup">
         <h2>Prófaðu með þinni kvittun</h2>
-        <p>Engin skráning. Taktu mynd af kvittun, eða veldu mynd sem þú átt í símanum, og sjáðu hana flokkaða.</p>
+        <p>{jol ? 'Engin skráning. Taktu mynd af kvittun fyrir gjöf, eða veldu mynd úr símanum, og settu inn skilafrest og ábyrgð.' : 'Engin skráning. Taktu mynd af kvittun, eða veldu mynd sem þú átt í símanum, og sjáðu hana flokkaða.'}</p>
         {ownBtns('res')}
         {goBtn}
         {failBox}

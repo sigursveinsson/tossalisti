@@ -1,6 +1,7 @@
 import { storeLabel } from '../data/categories.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { store } from '../lib/store.js'
+import { jolUntil } from '../lib/holidayReturn.js'
 import { makeArchiveImage } from '../lib/receipt.js'
 import { useBackClose } from '../lib/backstack.js'
 import {
@@ -58,7 +59,7 @@ function Detail({ p, canEdit, onBack, onChanged }) {
   const setReturn = async (days) => {
     if (!canEdit) return
     setBusy(true)
-    try { await store.setReturnUntil(p.id, days ? addDays(p.purchased_at, days) : null); await onChanged() } finally { setBusy(false) }
+    try { await store.setReturnUntil(p.id, days === 'jol' ? jolUntil(p.purchased_at) : days ? addDays(p.purchased_at, days) : null); await onChanged() } finally { setBusy(false) }
   }
   const attach = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = ''
@@ -109,7 +110,8 @@ function Detail({ p, canEdit, onBack, onChanged }) {
 
       <div className="modal-label">Skilafrestur</div>
       <div className="seg-mini wide">
-        {[0, 14, 30].map(d => <button key={d} className={retDays === d || (!p.return_until && d === 0) ? 'on' : ''} disabled={!canEdit || busy} onClick={() => setReturn(d)}>{d ? d + ' dagar' : 'Enginn'}</button>)}
+        {[0, 14, 30].map(d => <button key={d} className={(retDays === d && !(jolUntil(p.purchased_at) && p.return_until === jolUntil(p.purchased_at))) || (!p.return_until && d === 0) ? 'on' : ''} disabled={!canEdit || busy} onClick={() => setReturn(d)}>{d ? d + ' dagar' : 'Enginn'}</button>)}
+        {jolUntil(p.purchased_at) && <button className={p.return_until === jolUntil(p.purchased_at) ? 'on' : ''} disabled={!canEdit || busy} onClick={() => setReturn('jol')}>Jólaskil 15.1.</button>}
       </div>
       {p.return_until && <p className="rc-note">Skila í síðasta lagi {fmt(p.return_until)} ({leftLabel(daysUntil(p.return_until))}).</p>}
 

@@ -39,12 +39,13 @@ function fbNewVisitor() {
     return s === 'facebook' || s === 'instagram'
   } catch { return false }
 }
-const isScanLp = /^\/kvittun\/?$/i.test(window.location.pathname) || fbNewVisitor()
+const isJolLp = /^\/jol\/?$/i.test(window.location.pathname) // jólaútgáfa lendingarsíðunnar (des–jan)
+const isScanLp = isJolLp || /^\/kvittun\/?$/i.test(window.location.pathname) || fbNewVisitor()
 // Lendingarsíða → app ÁN endurhleðslu: myndin sem gesturinn tók á lendingarsíðunni (window.__tossaScanFile) lifir
 // þá af og appið les hana strax. Með endurhleðslu týndist hún og myndavélin gat ekki opnast án nýs smells.
 function LpRoot() {
   const [inApp, setInApp] = React.useState(false)
-  return inApp ? <App /> : <ScanLanding onEnterApp={() => { try { window.history.replaceState(null, '', '/') } catch {} setInApp(true) }} />
+  return inApp ? <App /> : <ScanLanding variant={isJolLp ? 'jol' : undefined} onEnterApp={() => { try { window.history.replaceState(null, '', '/') } catch {} setInApp(true) }} />
 }
 createRoot(document.getElementById('root')).render(isDemo ? <DemoBudget /> : wishTok ? <WishView token={wishTok} /> : isScanLp ? <LpRoot /> : <App />)
 

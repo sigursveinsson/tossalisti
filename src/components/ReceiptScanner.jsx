@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { parseReceipt, reviewReason, shareScanForReview, amAdminCached } from '../lib/receipt.js'
 import { store as db } from '../lib/store.js'
+import { jolUntil } from '../lib/holidayReturn.js'
 import { CAT_BY_KEY } from '../data/categories.js'
 
 // Texti á pörunar-merki: „Nathan · Nutella · +50 stig" (gjafatákn birt í JSX)
@@ -247,7 +248,7 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
       purchased_at: date,
       total: total === '' ? sum(clean) : Number(total),
       items: clean,
-      return_until: returnDays ? addDays(date, returnDays) : null,
+      return_until: returnDays === 'jol' ? jolUntil(date) : returnDays ? addDays(date, returnDays) : null,
       archive: (keepImage || requireImage) ? archive : null,
       ...ident,
     }
@@ -432,6 +433,7 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
               <span>Skilafrestur</span>
               <div className="seg-mini">
                 {[0, 14, 30].map(d => <button key={d} className={returnDays === d ? 'on' : ''} onClick={() => setReturnDays(d)}>{d ? d + ' dagar' : 'Enginn'}</button>)}
+                {jolUntil(date) && <button className={returnDays === 'jol' ? 'on' : ''} onClick={() => setReturnDays('jol')}>Jólaskil 15.1.</button>}
               </div>
             </div>
             {archive && requireImage && (

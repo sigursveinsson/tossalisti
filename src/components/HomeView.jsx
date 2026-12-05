@@ -46,6 +46,29 @@ function feedText(g) {
 
 export default function HomeView({ name, summary, lists = [], purchases = [], onOpenList, onOpenSpending, canInstall, onInstall, onOpenReminders, adsEnabled, bannerEnabled, hasSharedList = true, onInvite, cashback = 0, onOpenRewards, onOpenGriptu, onOpenRestock, rewardsEnabled = false, inPilot = true, onScanReceipt, onOpenReceipts, onCreateList, onDemoReceipt, wallet = [], onOpenWallet, staples = null, onOpenMyList, onAddStaples, onNewList, onVoice, voiceListName = '', inboxUnread = 0, inboxLatest = '', onOpenInbox, onWish, hasWish = false, onWatch, watchCount = 0, onHousehold, household = null, mailCard = false }) {
   const [mailSeen, setMailSeen] = React.useState(() => { try { return !!localStorage.getItem('tossa.mailCardSeen') } catch { return false } })
+  // 6.12.2026 — ábendingaspjald: eitt í einu, aðeins um eiginleika sem notandinn hefur ekki prófað. Lokað spjald
+  // kemur ekki aftur og nýtt birtist í fyrsta lagi daginn eftir. Mælt: tip_show_<k>, tip_click_<k>, tip_close_<k>.
+  const ls = (k) => { try { return localStorage.getItem(k) } catch { return null } }
+  const [tipTick, setTipTick] = React.useState(0)
+  const tip = React.useMemo(() => {
+    if (purchases.length === 0 && lists.length <= 1) return null // glænýir notendur: nóg af öðru á skjánum
+    const today = new Date().toISOString().slice(0, 10)
+    const day = ls('tossa.tipDay') || ''
+    const all = [
+      onVoice && !ls('tossa.voiceUsed') && { k: 'voice', icon: <IconMicrophone size={22} stroke={1.75} />, title: 'Prófaðu að tala inn á listann', text: 'Segðu t.d. „mjólk, tvö kíló af hakki og eitthvað í morgunmat“ og vörurnar raðast á listann.', go: onVoice },
+      onScanReceipt && purchases.length > 0 && !purchases.some(p => (p.items || []).some(i => i.warranty_until) || p.return_until) && { k: 'warranty', icon: <IconShieldCheck size={22} stroke={1.75} />, title: 'Geymdu kvittun fyrir gjöf eða raftæki', text: 'Appið man skilafrestinn og ábyrgðina og minnir þig á áður en hann rennur út.', go: onScanReceipt },
+      onOpenWallet && wallet.length === 0 && { k: 'wallet', icon: <IconWallet size={22} stroke={1.75} />, title: 'Gjafakortin á einn stað', text: 'Taktu mynd af gjafakorti eða inneignarnótu. Við minnum þig á áður en það rennur út.', go: onOpenWallet },
+      !hasSharedList && onInvite && { k: 'share', icon: <IconUsers size={22} stroke={1.75} />, title: 'Deildu listanum með heimilinu', text: 'Sendu hlekk í SMS eða Messenger. Hinn sér listann strax, án skráningar.', go: onInvite },
+    ].filter(Boolean).filter(t => !ls('tossa.tipClosed.' + t.k))
+    if (!all.length) return null
+    // Sama spjald allan daginn; ef dagsins spjaldi var lokað birtist ekkert nýtt fyrr en á morgun
+    if (day.startsWith(today)) { const k = day.slice(11); return all.find(t => t.k === k) || null }
+    try { localStorage.setItem('tossa.tipDay', today + '|' + all[0].k) } catch {}
+    return all[0]
+  }, [purchases.length, lists.length, wallet.length, hasSharedList, tipTick])
+  React.useEffect(() => { if (tip) landingEvent('tip_show_' + tip.k) }, [tip && tip.k])
+  const tipGo = (t) => { landingEvent('tip_click_' + t.k, { once: false }); try { localStorage.setItem('tossa.tipClosed.' + t.k, '1') } catch {} ; setTipTick(x => x + 1); t.go() }
+  const tipClose = (t) => { landingEvent('tip_close_' + t.k, { once: false }); try { localStorage.setItem('tossa.tipClosed.' + t.k, '1') } catch {} ; setTipTick(x => x + 1) }
   const s = summary || { week_points: 0, week_done: 0, feed: [] }
   // „Fylgdu á Facebook“: hverfur fyrir fullt og allt þegar smellt er á það eða það falið
   const [fbShow, setFbShow] = React.useState(() => { try { return !localStorage.getItem('tossa.fb') } catch { return false } })
@@ -113,6 +136,15 @@ export default function HomeView({ name, summary, lists = [], purchases = [], on
         {onWatch && <button className="hq-wide" onClick={() => onWatch()}><span className="hq-ic"><IconTrendingDown size={24} stroke={1.75} /></span><span><b>Kaupa seinna</b><small>{watchCount > 0 ? watchCount + (watchCount === 1 ? ' vara á Verðvakt. ' : ' vörur á Verðvakt. ') : ''}Vistaðu vörur úr vefverslunum á einn stað. Verðvaktin lætur þig vita ef verðið lækkar.</small></span></button>}
         {onWish && <button className="hq-wide" onClick={() => onWish()}><span className="hq-ic"><IconGift size={24} stroke={1.75} /></span><span><b>{hasWish ? 'Óskalistinn minn' : 'Búa til óskalista'}</b><small>Límdu slóð á vöru, deildu listanum og enginn gefur það sama.</small></span></button>}
       </div>
+      {tip && (
+        <div className="home-tip" role="note">
+          <button className="home-tip-main" onClick={() => tipGo(tip)}>
+            <span className="hq-ic">{tip.icon}</span>
+            <span><b>{tip.title}</b><small>{tip.text}</small></span>
+          </button>
+          <button className="home-tip-x" aria-label="Loka ábendingu" onClick={() => tipClose(tip)}>×</button>
+        </div>
+      )}
 
       {waiting.length > 0 && (
         <div className="home-sec">

@@ -68,6 +68,10 @@ export default function NotifSettings({ onClose }) {
           <span className={'ns-switch' + (s.push_enabled ? ' on' : '')} aria-hidden="true" />
         </button>
         {err && <p className="ns-err">{err}</p>}
+        <label className="ns-row" style={{ marginTop: 10 }}>
+          <span>Skilafrestur, ábyrgð og gjafakort í tölvupósti<small>Ef tilkynningar ná ekki í símann sendum við póst í staðinn</small></span>
+          <input type="checkbox" checked={!!s.reminder_email} onChange={e => patch({ reminder_email: e.target.checked, ...(e.target.checked ? { reminder_email_at: new Date().toISOString() } : {}) })} />
+        </label>
 
         {s.push_enabled && (
           <>
