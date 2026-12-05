@@ -39,7 +39,7 @@ function Tile({ label, value, sub, prev, prevLabel = 'í gær á sama tíma', mo
   const d = prev == null ? null : Number(value) - Number(prev)
   return (
     <div className="live-tile">
-      <div className="live-tile-val">{money ? kr(value) : num(value)}</div>
+      <div className={'live-tile-val' + (money ? ' money' : '')}>{money ? kr(value) : num(value)}</div>
       <div className="live-tile-label">{label}</div>
       {sub && <div className="live-tile-sub">{sub}</div>}
       {prev != null && (

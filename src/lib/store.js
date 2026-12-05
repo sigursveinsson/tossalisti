@@ -32,6 +32,30 @@ function fnv1a(str) {
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) }
   return (h >>> 0).toString(16).padStart(8, '0')
 }
+// Er nýtt verslunarheiti sama verslun og eitthvað sem notandinn á þegar, bara í annarri beygingu?
+// Sama fjöldi orða, fyrsta orðið (keðjan) eins, og hin orðin eins eða mismuna aðeins í 1–2 síðustu stöfum.
+// Skilar eldra heitinu (algengasta) eða null.
+export function sameStoreName(name, existing = []) {
+  const words = s => String(s || '').toLowerCase().replace(/[.,]/g, ' ').trim().split(/\s+/).filter(Boolean)
+  const wordEq = (a, b) => {
+    if (a === b) return true
+    if (Math.min(a.length, b.length) < 5) return false
+    let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++
+    return i >= Math.max(a.length, b.length) - 2
+  }
+  const w = words(name)
+  if (w.length < 2) return null
+  const counts = {}
+  for (const e of existing) {
+    if (!e || e === name) { if (e === name) return null; continue }
+    const v = words(e)
+    if (v.length !== w.length || v[0] !== w[0]) continue
+    if (v.every((x, i) => wordEq(x, w[i]))) counts[e] = (counts[e] || 0) + 1
+  }
+  const best = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0]
+  return best || null
+}
+
 export function purchaseFingerprint(p = {}) {
   const store = (p.store || '').toLowerCase().trim()
   const date = p.purchased_at || ''
@@ -760,8 +784,18 @@ const cloud = {
   async addPurchase(p) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) throw new Error('Innskráningin rann út. Skráðu þig inn aftur og vistaðu kvittunina á ný.')
+    // Samræma heiti útibús við verslun sem notandinn á þegar (t.d. „Krónan Mosfellsbæ“ = „Krónan Mosfellsbær“,
+    // „Grafarholti“ = „Grafarholt“), svo sama verslunin birtist ekki tvisvar í bókhaldinu.
+    let storeName = p.store || null
+    if (storeName) {
+      try {
+        const { data: prev } = await supabase.from('purchases').select('store').eq('user_id', user.id).not('store', 'is', null).order('created_at', { ascending: false }).limit(300)
+        const hit = sameStoreName(storeName, (prev || []).map(r => r.store))
+        if (hit) storeName = hit
+      } catch {}
+    }
     const { data: pr, error } = await supabase.from('purchases').insert({
-      user_id: user.id, list_id: p.list_id || null, store: p.store || null,
+      user_id: user.id, list_id: p.list_id || null, store: storeName,
       purchased_at: p.purchased_at || new Date().toISOString().slice(0, 10), total: p.total ?? null,
       category: p.category || null, fingerprint: purchaseFingerprint(p),
       ...(p.return_until ? { return_until: p.return_until } : {}),

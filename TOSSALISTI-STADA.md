@@ -2,6 +2,14 @@
 
 _Uppfært: 10. júní 2026. Þetta skjal er til að opna nýja Cowork-lotu með fullt samhengi — límdu efstu hlutana inn eða vísaðu í skrána._
 
+## „PRÓFA APPIÐ STRAX“ Á LENDINGARSÍÐUNNI (5. des 2026) — FRAMENDI BÍÐUR PUSH
+- Tilefni (Sverrir): gestir af Facebook sáu enga áberandi leið beint inn í appið; héldu að þeir þyrftu að skrá sig.
+- `ScanLanding.jsx`: föst appelsínugul stika neðst á öllum skjám lendingarsíðunnar (upphafsskjár, niðurstöðusíða, skráningarformið): „Prófa appið strax — án skráningar“ + persónuverndarlína. Felur sig á meðan slegið er inn (lyklaborð) og á meðan innbyggða myndavélin er opin.
+- Smellur: `window.__tossaGuest = true` → `onEnterApp()` án endurhleðslu → `shouldAutoGuest()` (`lib/landing.js`) stofnar nafnlausan gestaaðgang → velkomuskjár gesta (Skanna kvittun / Segðu hvað vantar / Búa til innkaupalista). Virkar eins í Facebook-vafranum (engin síðuskipti, ekkert Google).
+- Atburðir: `lp_go` + `lp_go_start` / `lp_go_result` (hvar ýtt var). Bera saman við `lp_scan`, `lp_try_guest*`, `lp_pick*`, `auto_guest_ok`.
+- Innskráningarsíðan (`Auth.jsx`) var þegar með „Prófa strax — án skráningar“ efst; óbreytt.
+- Prófað: vite-bygging, undef-check, Playwright með Android-FB-auðkenni (falsaður Supabase): stikan sést á báðum skjám, hverfur við innslátt, einn smellur → gestaaðgangur → velkomuskjár. ÓPRÓFAÐ á raunverulegum síma.
+
 ## SKÖNNUN Í FACEBOOK-VAFRANUM (2. des 2026) — FRAMENDI BÍÐUR PUSH, GAGNAGRUNNUR OG EDGE-FALL Í LOFTINU
 - Tilefni (mælingar 1.–2.12.): Android í FB-vafra: „Taka mynd“ (input capture) skilaði engri mynd hjá 4 af 5 (`lp_cam_nofile`). iPhone í FB-vafra: innbyggða myndavélin (getUserMedia) fékk höfnun hjá 2 af 3 (`lp_live_denied`). Sýnidæmið: aðeins 3 alls fóru þaðan í alvöru skönnun. `scan_reminders` var tóm: enginn hafði notað „Minntu mig á“.
 - **Lendingarsíðan (`ScanLanding.jsx`):** tveir hnappar fyrir eigin kvittun, „Taka mynd“ og „Velja úr safni“ (skráarval án capture, ekkert leyfi), bæði á upphafsskjá (undir prufuhnappnum) og á niðurstöðusíðunni. Innbyggða myndavélin er ekki lengur sjálfgefin á iPhone í FB-vafra (`liveFirst = false`).
@@ -1134,3 +1142,10 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Lokamynd: „Skannaðu næstu kvittun“ undir hnappinum. Tónlist: lagið óklippt frá byrjun, lækkað við 8. sek undir talinu, lyftist í fullan styrk eftir síðasta orðið og lifir ~3 sek.
 - Smíði: `python3 video_kvittun_rodd.py tossalisti-kvittun-rodd-lokadrog.mp4 rodd-kvittun-261130-d.m4a Smart_Cart_Anthem_90871_Lyria_3_Pro.mp3` (allar stillingar í skriptinu).
 - Eftir fyrir herferð: dagsfjárhæð og tímabil (Sverrir), ein app-útgáfa (iPhone-myndavél + dæmahlekkur), hlekkur `tossalisti.is/kvittun?utm_source=facebook&utm_campaign=kvittun-rodd-des`, Meta-auðkenning fyrir 4.12.
+
+## 3.12.2026 — Aldur og auglýsing
+- FB-auglýsing „Kvittun rödd“: 65+ fóru úr 46% í 80% af smellum (1.–3.12), skráningar 6→2→0. Ad set þrengt í 30–50 ára, Advantage+ audience af (3.12 kl. 21). Bera saman 4.12.
+- Engin aldursgögn um skráða notendur. Síðar: valfrjáls könnun (aldursbil, fjöldi í heimili) og/eða Meta pixel CompleteRegistration (krefst samþykkisborða).
+- Fyrsta raunverulega rafræna kvittunin kom 3.12 (PDF). 6 hafa sótt kvittananetfang. Áminning eftir 7 daga + leiðbeiningar um sjálfvirka áframsendingu: bíða þar til fleiri notendur.
+- TIL MINNIS (Sverrir 4.12): Mánaðamótaherferðir byrja fyrr, u.þ.b. 3–4 dögum fyrir mánaðamót og standa 1–2 daga fram yfir. Fólk hugsar mest um peninga rétt fyrir útborgun, minna eftir. Næsta tækifæri: ~27.12–2.1 (athuga jólaáhrif) og ~27.1–2.2. Stöðluð áætlun: hærri dagsfjárhæð í stuttan tíma.
+- Markhópur (Sverrir 4.12): 30–50 ára er kjarnahópurinn (mestu heimilisútgjöldin, verslar mest). Halda því. Yngri hópur (t.d. 20–30) þegar Gríptu-verðlaun fara í loftið. 4.12 til kl. 15: færri gestir (26 vs 72) en tvöfalt hlutfall sem skannar (15% vs 8%).
