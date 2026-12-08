@@ -702,7 +702,10 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
     <div className="addbar">
       <div className={'add-input' + (isShopping ? ' with-icon' : '')}>
         {isShopping && <IconSearch className="add-input-ico" size={18} stroke={1.75} />}
-        <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} placeholder={(isTask || isSchedule) ? 'Bættu við verki…' : urlBusy ? 'Sæki vöruna…' : isWatch ? 'Límdu slóð á vöru úr vefverslun…' : isWish ? 'Skrifaðu ósk eða límdu slóð á vöru…' : 'Bættu við vöru eða límdu slóð…'} disabled={urlBusy} autoComplete="off" />
+        <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} placeholder={(isTask || isSchedule) ? 'Bættu við verki…' : urlBusy ? 'Sæki vöruna…' : isWatch ? 'Límdu slóð á vöru úr vefverslun…' : isWish ? 'Skrifaðu ósk eða límdu slóð á vöru…' : 'Bættu við vöru eða límdu slóð…'} disabled={urlBusy}
+          /* 8.12: Chrome bauð kreditkort í þessum reit (nafnlaus reitur án tegundar → giskað á greiðslureit). Leitarreitur með
+             skýru nafni + autocomplete slökkt; data-lpignore/1p-ignore halda líka lykilorðaforritum frá. */
+          type="search" name="tossa-list-item" id="tossa-list-item" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" data-lpignore="true" data-1p-ignore="true" data-form-type="other" />
       </div>
       {/* Magn/eining aðeins utan innkaupalista — á innkaupalista er magn stillt með +/− á línunni. */}
       {!isTask && !isShopping && !isWish && <input className="qty-in" value={qty} onChange={e => setQty(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} placeholder="magn" inputMode="decimal" />}
