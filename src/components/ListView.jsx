@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { DEPARTMENTS, DEPT_ORDER } from '../data/departments.js'
 import { suggest, departmentFor } from '../data/products.js'
 import { sponsoredSuggest, sponsoredForAI, sponsorFor } from '../data/sponsors.js'
-import { IconSend, IconBarcode, IconBell, IconBellOff, IconBuildingStore, IconCalendar, IconCalendarWeek, IconCamera, IconCheck, IconGift, IconListDetails, IconMicrophone, IconMinus, IconMoodKid, IconPhoto, IconPhotoOff, IconPlus, IconRefresh, IconRepeat, IconSearch, IconShoppingCart, IconTag, IconUserPlus, IconX } from '@tabler/icons-react'
+import { IconSend, IconBarcode, IconBell, IconBellOff, IconBuildingStore, IconCalendar, IconCalendarWeek, IconCamera, IconCheck, IconGift, IconListDetails, IconMicrophone, IconMicrophoneOff, IconMinus, IconMoodKid, IconPhoto, IconPhotoOff, IconPlus, IconRefresh, IconRepeat, IconSearch, IconShoppingCart, IconTag, IconUserPlus, IconX } from '@tabler/icons-react'
 import { RECURRENCE_LABELS, TIME_OPTIONS, EMOJI_CHOICES } from '../data/chores.js'
 import { CatIcon, DeptIcon } from '../data/icons.jsx'
 import { resizeImageFile, isEmojiImage, emojiOf, makeEmojiImage } from '../lib/img.js'
@@ -26,7 +26,7 @@ import { supabase, isCloud } from '../lib/supabaseClient.js'
 import { lookupBarcode } from '../lib/barcode.js'
 import { rewardForName, normMatch } from '../lib/store.js'
 import { useBackClose } from '../lib/backstack.js'
-import { canRecord, startRecording, parseVoice } from '../lib/voice.js'
+import { canRecord, micBlockedHere, startRecording, parseVoice } from '../lib/voice.js'
 
 const displayName = (m) => (m && (m.name || (m.email || '').split('@')[0])) || '?'
 const initialsOf = (m) => displayName(m).slice(0, 2).toUpperCase()
@@ -275,6 +275,7 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
   // Úr velkomuskjá („Segðu hvað vantar“): sýna stórt raddspjald. Upptakan hefst þegar ýtt er á það
   // (vafrar, sérstaklega á iPhone, leyfa hljóðnema/hljóð aðeins eftir snertingu notanda).
   const [voicePrompt, setVoicePrompt] = useState(false)
+  const [micHint, setMicHint] = useState(false)
   useEffect(() => { if (voiceSignal && Date.now() - voiceSignal < 8000 && canRecord()) { setLvTab('list'); setVoicePrompt(true) } }, [voiceSignal])
   // Lendingarskjár → „Segðu hvað vantar“: upptaka hefst strax (vafri spyr um leyfi fyrir hljóðnema)
   useEffect(() => { if (voiceNow && Date.now() - voiceNow < 8000 && micAvailable) { setLvTab('list'); landingEvent('voice_start'); startVoice() } }, [voiceNow])
@@ -713,7 +714,10 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
       {isShopping && <button className="scan-btn" onClick={() => setScanning(true)} aria-label="Skanna strikamerki" title="Skanna strikamerki"><IconBarcode size={21} stroke={1.75} /></button>}
       {micAvailable && !text.trim()
         ? <button className="add mic" onClick={startVoice} aria-label="Tala inn á listann" title="Tala inn á listann"><IconMicrophone size={21} stroke={2} /></button>
+        : (isShopping && micBlockedHere() && !text.trim())
+        ? <button className="add mic mic-off" onClick={() => { landingEvent('voice_inapp_hint', { once: false }); setMicHint(true); setTimeout(() => setMicHint(false), 6000) }} aria-label="Raddskipun ekki í boði í þessum vafra"><IconMicrophoneOff size={21} stroke={2} /></button>
         : <button className="add" onClick={() => add()} aria-label="Bæta við"><IconPlus size={22} stroke={2.25} /></button>}
+      {micHint && <div className="mic-hint" role="status">Raddskipun virkar ekki inni í Facebook eða Instagram. Opnaðu tossalisti.is í Chrome eða Safari til að tala inn á listann.</div>}
       {(showTyped || rewardSugg.length > 0 || suggFiltered.length > 0 || sponSugg.length > 0 || catSugg.length > 0 || kronanHits.length > 0) && (
         <div className="suggest">
           {kronanHits.length > 0 && <div className="sugg-kr-head">Í Krónunni</div>}

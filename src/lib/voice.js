@@ -1,13 +1,19 @@
 import { supabase } from './supabaseClient.js'
+import { isInAppBrowser } from './landing.js'
 
 // Raddstýring: tekur upp hljóð í vafranum sem WAV (16 kHz mono) og sendir í
 // edge-fallið `parse-voice` (Gemini) sem skilar vörulista með magni.
 // WAV er valið því það virkar alls staðar (Android Chrome, iOS Safari) og Gemini
 // tekur við því beint — MediaRecorder skilar webm/mp4 sem er óáreiðanlegra.
 
+// 11.12.2026: Facebook-/Instagram-vafrinn hafnar hljóðnemanum (voice_err_denied 21 af 37 á 30 dögum).
+// Þar er raddskipun ekki boðin — ListView sýnir í staðinn ábendingu um Chrome/Safari (micBlockedHere).
+export function micBlockedHere() {
+  try { return isInAppBrowser() } catch { return false }
+}
 export function canRecord() {
   return typeof window !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) &&
-    !!(window.AudioContext || window.webkitAudioContext)
+    !!(window.AudioContext || window.webkitAudioContext) && !micBlockedHere()
 }
 
 function downsample(buf, inRate, outRate = 16000) {
