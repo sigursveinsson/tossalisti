@@ -77,7 +77,7 @@ export function looksLikePhrase(v) {
   return words.length >= 6
 }
 
-export default function ListView({ isGuest = false, items, listType = 'shopping', members = [], kids = [], completions = [], rewards = [], redemptions = [], currentUserId, catalog = {}, genericImgs = {}, oftenSignal = 0, voiceSignal = 0, voiceNow = 0, onClearChecked, onScanReceipt, kronanEnabled = false, quickStart = false, onCatalog, onCatalogLookup, onSetQty, onAdd, onToggle, onRemove, onAssign, onSetPoints, onSetRecurrence, onSetReminder, onSetReminderFull, adsEnabled, bannerEnabled, onSetItemImage, onCreateKid, onUpdateKid, onDeleteKid, onCreateReward, onUpdateReward, onDeleteReward, onRedeemReward, onDeleteRedemption, onAddSchedule, onNewWeek, onRecategorize, onSetDue, onSetWeekday, onSetTime, listId, rewardProducts = [] }) {
+export default function ListView({ isGuest = false, items, listType = 'shopping', members = [], kids = [], completions = [], rewards = [], redemptions = [], currentUserId, catalog = {}, genericImgs = {}, oftenSignal = 0, voiceSignal = 0, voiceNow = 0, onClearChecked, onScanReceipt, kronanEnabled = false, quickStart = false, onCatalog, onCatalogLookup, onSetQty, onAdd, onToggle, onRemove, onAssign, onSetPoints, onSetRecurrence, onSetReminder, onSetReminderFull, adsEnabled, bannerEnabled, onSetItemImage, onCreateKid, onUpdateKid, onDeleteKid, onCreateReward, onUpdateReward, onDeleteReward, onRedeemReward, onDeleteRedemption, onAddSchedule, onNewWeek, onRecategorize, onSetDue, onSetWeekday, onSetTime, listId, rewardProducts = [], isAdmin = false }) {
   const isTask = listType === 'task'
   const isSchedule = listType === 'schedule'
   const [text, setText] = useState('')
@@ -108,7 +108,9 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
   const isWish = listType === 'wish' || isWatch // óskalisti (deilt með hlekk, gestir taka frá) og Verðvakt nota sama einfalda útlitið
   const sugg = (isTask || isSchedule || isWish) ? [] : suggest(text)
   const isShopping = !isTask && !isSchedule && !isWish
-  const sponSugg = (isTask || isSchedule || isWish || !adsEnabled) ? [] : sponsoredSuggest(text)
+  const sponOpts = { ads: !!adsEnabled, admin: !!isAdmin }
+  const sponSugg = (isTask || isSchedule || isWish || (!adsEnabled && !isAdmin)) ? [] : sponsoredSuggest(text, 4, sponOpts)
+  const sponTop = sponSugg.filter(o => o.featured), sponRest = sponSugg.filter(o => !o.featured)
   const rewardFor = (name) => (rewardProducts && rewardProducts.length) ? rewardForName(name, rewardProducts) : null
   // Cashback-merki: gjafatákn + upphæð (hönnunarkerfi: grænt útlínumerki, engin emoji).
   const rewardLabel = (p) => <><IconGift size={12} stroke={2} />{p.reward_type === 'percent' ? `${p.reward_value}%` : `+${p.reward_value} stig`}</>
@@ -202,7 +204,7 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
   const parseAndReview = async (input) => {
     {
       const openItems = items.filter(i => !i.checked)
-      const spons = adsEnabled ? sponsoredForAI() : []
+      const spons = (adsEnabled || isAdmin) ? sponsoredForAI({ ads: !!adsEnabled, admin: !!isAdmin }) : []
       const res = await parseVoice({ ...input, products: rewardProducts, existing: openItems.map(i => i.name), sponsored: spons })
       const have = new Set(openItems.map(i => normMatch(i.name)))
       const parsed = {
@@ -666,7 +668,7 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
           {!chore && kronanEnabled && it.ext_sku && krSale[it.ext_sku] && <span className="item-sale">Tilboð −{krSale[it.ext_sku].pct}%</span>}
           {!chore && (() => {
             const rp = rewardFor(it.name)
-            const sp = adsEnabled ? sponsorFor(it.name) : null
+            const sp = (adsEnabled || isAdmin) ? sponsorFor(it.name, { ads: !!adsEnabled, admin: !!isAdmin }) : null
             if (!rp && !sp) return null
             return (
               <span className="item-tags">
@@ -720,6 +722,16 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
       {micHint && <div className="mic-hint" role="status">Raddskipun virkar ekki inni í Facebook eða Instagram. Opnaðu tossalisti.is í Chrome eða Safari til að tala inn á listann.</div>}
       {(showTyped || rewardSugg.length > 0 || suggFiltered.length > 0 || sponSugg.length > 0 || catSugg.length > 0 || kronanHits.length > 0) && (
         <div className="suggest">
+          {/* Efstu kostuðu tillögur (Te & Kaffi-prufa, aðeins stjórnandi) — ofan við Krónu-niðurstöður og innsláttinn */}
+          {sponTop.map(o => (
+            <div key={'spt_' + o.name} className="suggest-spon" onClick={() => { landingEvent('spon_top_click', { once: false }); add(o.name, o.image) }}>
+              <span className="spon-mark" style={{ background: o.color }}>
+                {o.image ? <img src={o.image} alt="" /> : o.name.replace(/^Te & Kaffi /, '').charAt(0)}
+              </span>
+              <span className="spon-name">{o.name}</span>
+              <span className="spon-tag">Kostað · {o.brand}</span>
+            </div>
+          ))}
           {kronanHits.length > 0 && <div className="sugg-kr-head">Í Krónunni</div>}
           {kronanHits.map(h => (
             <div key={'kr_' + h.sku} className="suggest-off suggest-kr" onClick={() => add(h.name, h.image, { sku: h.sku, price: h.price, source: 'kronan' })}>
@@ -747,7 +759,7 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
               <span className="sugg-cashback">{rewardLabel(p)}</span>
             </div>
           ))}
-          {sponSugg.map(o => {
+          {sponRest.map(o => {
             const rp = rewardFor(o.name)
             return (
               <div key={'sp_' + o.name} className="suggest-spon" onClick={() => add(o.name, o.image)}>

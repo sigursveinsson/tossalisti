@@ -60,6 +60,20 @@ export const CATEGORY_SPONSORS = {
 // Drykkjadeildin (beverages) er Ölgerðar fyrir flokkahausinn, svo þessar Nathan-vörur
 // birtast aðeins sem kostaðar tillögur þegar leitað er að nafni/leitarorði.
 const EXTRA_SUGGEST = [
+  // ---- Te & Kaffi (13.12.2026): PRUFA fyrir fundinn 16.12. `adminOnly` = birtist AÐEINS stjórnanda (Sverri), óháð
+  // ads_enabled, og efst í tillögum (`featured`). Engin samningur kominn — ekki sýna öðrum notendum.
+  // Heiti og verð úr kvittunum (sjá research_notes/Te og Kaffi/strimlar.md).
+  {
+    brand: 'Te & Kaffi', dept: 'beverages', adminOnly: true, featured: true,
+    terms: ['kaffi', 'kaff', 'espresso', 'kaffibaun', 'kaffipúð', 'kaffipud', 'kaffihylk', 'hylki', 'púðar', 'pudar', 'cappuccino', 'latte', 'french roast', 'mokka', 'jólakaffi', 'jolakaffi', 'te & kaffi', 'te og kaffi', 'te&kaffi', 't&k'],
+    products: [
+      { name: 'Te & Kaffi French Roast 400 g', generic: 'Kaffi', color: '#3B2A20', image: null },
+      { name: 'Te & Kaffi Jólakaffi 400 g', color: '#9E1B32', image: null },
+      { name: 'Te & Kaffi kaffipúðar 14 stk', color: '#5A3E2B', image: null },
+      { name: 'Te & Kaffi kaffihylki 10 stk', color: '#2F2A26', image: null },
+      { name: 'Te & Kaffi Colombia Santos 400 g', color: '#6B4A2E', image: null },
+    ],
+  },
   {
     brand: 'Nathan',
     dept: 'beverages',
@@ -129,10 +143,19 @@ const EXTRA_SUGGEST = [
 ]
 
 // Er vara á lista kostuð vara? (t.d. „cheerios" eða „old el paso taco skeljar 12 stk") → { brand } eða null.
-export function sponsorFor(itemName) {
+// opts: { admin, ads } — `ads` = almennar auglýsingar virkar (ads_enabled); `admin` = stjórnandi sér líka adminOnly-blokkir.
+function blocksFor(opts = { ads: true, admin: false }) {
+  const all = [
+    ...Object.entries(CATEGORY_SPONSORS).map(([dept, s]) => ({ ...s, dept })),
+    ...EXTRA_SUGGEST,
+  ]
+  return all.filter(b => b.adminOnly ? !!opts.admin : opts.ads !== false)
+}
+
+export function sponsorFor(itemName, opts) {
   const n = (itemName || '').toLowerCase().trim()
   if (!n) return null
-  for (const s of [...Object.values(CATEGORY_SPONSORS), ...EXTRA_SUGGEST]) {
+  for (const s of blocksFor(opts)) {
     for (const p of s.products) { const pn = p.name.toLowerCase(); if (n === pn || n.startsWith(pn + ' ')) return { brand: s.brand, name: p.name } }
   }
   return null
@@ -140,8 +163,8 @@ export function sponsorFor(itemName) {
 
 // Kostaðar vörur sem gervigreindin má nota SEM STAÐGENGLA fyrir almenna vöru í raddstýringu.
 // Aðeins vörur með `generic`. [{ name, brand, generic, image, color }]
-export function sponsoredForAI() {
-  const blocks = [...Object.values(CATEGORY_SPONSORS), ...EXTRA_SUGGEST]
+export function sponsoredForAI(opts) {
+  const blocks = blocksFor(opts)
   const out = []
   for (const s of blocks) for (const p of s.products) if (p.generic) out.push({ name: p.name, brand: s.brand, generic: p.generic, image: p.image, color: p.color })
   return out
@@ -154,22 +177,23 @@ function termMatch(q, t) {
 }
 
 // Kostaðar tillögur þegar leitað er að vöru (nafn passar, eða leitarorð blokkar passar).
-export function sponsoredSuggest(query, limit = 4) {
+export function sponsoredSuggest(query, limit = 4, opts) {
   const q = (query || '').toLowerCase().trim()
   if (!q || q.length < 2) return []
-  const blocks = [
-    ...Object.entries(CATEGORY_SPONSORS).map(([dept, s]) => ({ ...s, dept })),
-    ...EXTRA_SUGGEST,
-  ]
+  // featured-blokkir (Te & Kaffi-prufan) fyrst svo þær lendi efst
+  const blocks = blocksFor(opts).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
   const out = []
   for (const s of blocks) {
     const termHit = (s.terms || []).some(t => termMatch(q, t))
     for (const p of s.products) {
       if (p.name.toLowerCase().includes(q) || termHit) {
-        out.push({ name: p.name, brand: s.brand, dept: s.dept, color: p.color, image: p.image })
+        out.push({ name: p.name, brand: s.brand, dept: s.dept, color: p.color, image: p.image, featured: !!s.featured })
       }
     }
   }
+  // Innan hvers hóps: vara sem heitir það sem leitað er að fyrst (t.d. „jólakaffi" → Jólakaffi efst)
+  const score = o => (o.featured ? 2 : 0) + (o.name.toLowerCase().includes(q) ? 1 : 0)
+  out.sort((a, b) => score(b) - score(a))
   const seen = new Set()
   return out.filter(o => {
     const k = o.name.toLowerCase()
