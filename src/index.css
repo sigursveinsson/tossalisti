@@ -2596,3 +2596,7 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 /* 11.12: hljóðnemi í Facebook/Instagram-vafra → ábending í stað villu */
 .add.mic-off { opacity: .55; }
 .mic-hint { flex-basis: 100%; font-size: 13px; color: var(--navy); background: #fff8e8; border: 1px solid #f3d9a4; border-radius: 10px; padding: 8px 12px; margin-top: 6px; }
+
+/* Te & Kaffi-prufa: kostaðar Krónu-vörur efst */
+.suggest .suggest-kr-spon { background: var(--gold-soft, #fff8ec); }
+.suggest-kr-spon .spon-tag { margin-right: 6px; }

@@ -523,12 +523,31 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
     let alive = true
     const t = setTimeout(async () => {
       try {
-        const { data } = await supabase.functions.invoke('kronan', { body: { action: 'search', q, pageSize: 8 } })
-        if (alive) { setKronanHits((data && data.hits) || []); setKronanCount((data && data.count) || 0) }
+        // Te & Kaffi-prufa (aðeins stjórnandi): ef leitin passar við kostaða blokk eru vörur merkisins sóttar líka
+        // og raðaðar EFST í Krónu-niðurstöðum (með alvöru mynd og verði), merktar „Kostað".
+        const top = isAdmin ? sponsoredSuggest(q, 4, { admin: true, ads: false }).filter(o => o.featured) : []
+        const brand = top.length ? top[0].brand : null
+        const [main, extra] = await Promise.all([
+          supabase.functions.invoke('kronan', { body: { action: 'search', q, pageSize: 8 } }),
+          brand ? supabase.functions.invoke('kronan', { body: { action: 'search', q: brand, pageSize: 12 } }) : Promise.resolve({ data: null }),
+        ])
+        const data = main.data
+        let hits = (data && data.hits) || []
+        if (brand) {
+          const isBrand = (h) => /te ?(&|og) ?kaffi|\bt ?& ?k\b/i.test(h.name || '')
+          const ql = q.toLowerCase()
+          const bh = [...hits.filter(isBrand), ...(((extra.data && extra.data.hits) || []).filter(isBrand))]
+            .map(h => ({ ...h, spon: brand }))
+            .sort((a, b) => (b.name.toLowerCase().includes(ql) ? 1 : 0) - (a.name.toLowerCase().includes(ql) ? 1 : 0))
+          const seen = new Set(); const merged = []
+          for (const h of [...bh.slice(0, 4), ...hits.filter(h => !isBrand(h))]) { if (!seen.has(h.sku)) { seen.add(h.sku); merged.push(h) } }
+          hits = merged.slice(0, 10)
+        }
+        if (alive) { setKronanHits(hits); setKronanCount((data && data.count) || 0) }
       } catch { if (alive) setKronanHits([]) }
     }, 350)
     return () => { alive = false; clearTimeout(t) }
-  }, [text, kronanEnabled, isShopping])
+  }, [text, kronanEnabled, isShopping, isAdmin])
   const krr = (n) => Math.round(n).toLocaleString('is-IS') + ' kr.'
   // Tilboð Krónunnar (prufa): merkja vörur á listanum sem eru á tilboði núna
   const [krSale, setKrSale] = useState({})
@@ -723,7 +742,7 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
       {(showTyped || rewardSugg.length > 0 || suggFiltered.length > 0 || sponSugg.length > 0 || catSugg.length > 0 || kronanHits.length > 0) && (
         <div className="suggest">
           {/* Efstu kostuðu tillögur (Te & Kaffi-prufa, aðeins stjórnandi) — ofan við Krónu-niðurstöður og innsláttinn */}
-          {sponTop.map(o => (
+          {(kronanHits.some(h => h.spon) ? [] : sponTop).map(o => (
             <div key={'spt_' + o.name} className="suggest-spon" onClick={() => { landingEvent('spon_top_click', { once: false }); add(o.name, o.image) }}>
               <span className="spon-mark" style={{ background: o.color }}>
                 {o.image ? <img src={o.image} alt="" /> : o.name.replace(/^Te & Kaffi /, '').charAt(0)}
@@ -734,9 +753,9 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
           ))}
           {kronanHits.length > 0 && <div className="sugg-kr-head">Í Krónunni</div>}
           {kronanHits.map(h => (
-            <div key={'kr_' + h.sku} className="suggest-off suggest-kr" onClick={() => add(h.name, h.image, { sku: h.sku, price: h.price, source: 'kronan' })}>
+            <div key={'kr_' + h.sku} className={'suggest-off suggest-kr' + (h.spon ? ' suggest-kr-spon' : '')} onClick={() => { if (h.spon) landingEvent('spon_top_click', { once: false }); add(h.name, h.image, { sku: h.sku, price: h.price, source: 'kronan' }) }}>
               {h.image ? <img src={h.image} alt="" /> : <CatIcon name={h.name} dept={departmentFor(h.name)} size={34} />}
-              <span className="kr-name">{h.name}<small>{h.priceInfo || ''}{h.shortage ? ' · tímabundinn skortur' : ''}</small></span>
+              <span className="kr-name">{h.name}<small>{h.spon ? <span className="spon-tag">Kostað · {h.spon}</span> : null}{h.priceInfo || ''}{h.shortage ? ' · tímabundinn skortur' : ''}</small></span>
               <span className="kr-price">{krr(h.price)}</span>
             </div>
           ))}
