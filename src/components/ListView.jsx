@@ -740,7 +740,7 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
       {/* Magn/eining aðeins utan innkaupalista — á innkaupalista er magn stillt með +/− á línunni. */}
       {!isTask && !isShopping && !isWish && <input className="qty-in" value={qty} onChange={e => setQty(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} placeholder="magn" inputMode="decimal" />}
       {!isTask && !isShopping && !isWish && <input className="unit-in" value={unit} onChange={e => setUnit(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} placeholder="g/stk" />}
-      {isShopping && isCloud && !text.trim() && <button className="scan-btn" onClick={() => { landingEvent('photo_btn', { once: false }); setPhotoOpen(true) }} aria-label="Mynd af vörum" title="Taktu mynd af vörum"><IconCamera size={21} stroke={1.75} /></button>}
+      {isShopping && isCloud && isAdmin && !text.trim() && <button className="scan-btn" onClick={() => { landingEvent('photo_btn', { once: false }); setPhotoOpen(true) }} aria-label="Mynd af vörum" title="Taktu mynd af vörum"><IconCamera size={21} stroke={1.75} /></button>}
       {isShopping && <button className="scan-btn" onClick={() => setScanning(true)} aria-label="Skanna strikamerki" title="Skanna strikamerki"><IconBarcode size={21} stroke={1.75} /></button>}
       {micAvailable && !text.trim()
         ? <button className="add mic" onClick={startVoice} aria-label="Tala inn á listann" title="Tala inn á listann"><IconMicrophone size={21} stroke={2} /></button>
