@@ -1173,6 +1173,10 @@ export default function App() {
   }
   const signOut = async () => {
     if (isAnon && !window.confirm('Þú ert ekki með vistaðan aðgang. Ef þú skráir þig út glatast listarnir þínir. Halda áfram?')) return
+    // 14.12.2026: notandi (f. 1948) skráði sig út í hvert sinn og þurfti svo netfang + lykilorð aftur. Appið man innskráninguna,
+    // svo við minnum á það áður en skráð er út.
+    if (!isAnon && !window.confirm('Þú þarft ekki að skrá þig út. Appið man þig, og næst þegar þú opnar Tossalista ertu enn innskráð(ur).\n\nViltu samt skrá þig út?')) { landingEvent('signout_cancel', { once: false }); return }
+    landingEvent('signout', { once: false })
     if (isCloud) await supabase.auth.signOut()
     setSession(null); setLists([]); setCurrentId(null); setError(''); setLoading(false)
   }

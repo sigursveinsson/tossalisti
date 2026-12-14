@@ -16,6 +16,7 @@ import BarcodeScanner from './BarcodeScanner.jsx'
 import AdBanner from './AdBanner.jsx'
 import RestockCard from './RestockCard.jsx'
 import ShelfView from './ShelfView.jsx'
+import PhotoScan from './PhotoScan.jsx'
 import ShoppingMode from './ShoppingMode.jsx'
 import { imageFor } from '../lib/generic.js'
 import { landingEvent } from '../lib/landing.js'
@@ -421,6 +422,13 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
   )
 
   const [shelf, setShelf] = useState(false)
+  // Vörumynd (14.12): ein mynd af mörgum vörum → yfirferð → bætt á listann (PhotoScan.jsx)
+  const [photoOpen, setPhotoOpen] = useState(false)
+  const commitPhoto = async (names) => {
+    setPhotoOpen(false)
+    for (const n of names) await onAdd(n)
+    if (names.length) setVoiceUndo({ names: names.map(n => String(n).toLowerCase().trim()), t: Date.now() })
+  }
   const [shopMode, setShopMode] = useState(false)
   // Flipar á innkaupalista: „Listinn“ | „Oft keypt“ (vörur sem notandinn kaupir oft, lært af kvittunum)
   const [lvTab, setLvTab] = useState('list')
@@ -732,6 +740,7 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
       {/* Magn/eining aðeins utan innkaupalista — á innkaupalista er magn stillt með +/− á línunni. */}
       {!isTask && !isShopping && !isWish && <input className="qty-in" value={qty} onChange={e => setQty(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} placeholder="magn" inputMode="decimal" />}
       {!isTask && !isShopping && !isWish && <input className="unit-in" value={unit} onChange={e => setUnit(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} placeholder="g/stk" />}
+      {isShopping && isCloud && !text.trim() && <button className="scan-btn" onClick={() => { landingEvent('photo_btn', { once: false }); setPhotoOpen(true) }} aria-label="Mynd af vörum" title="Taktu mynd af vörum"><IconCamera size={21} stroke={1.75} /></button>}
       {isShopping && <button className="scan-btn" onClick={() => setScanning(true)} aria-label="Skanna strikamerki" title="Skanna strikamerki"><IconBarcode size={21} stroke={1.75} /></button>}
       {micAvailable && !text.trim()
         ? <button className="add mic" onClick={startVoice} aria-label="Tala inn á listann" title="Tala inn á listann"><IconMicrophone size={21} stroke={2} /></button>
@@ -1321,6 +1330,7 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
       {voiceModal}
       {showKronan && <KronanCart items={items} onClose={() => setShowKronan(false)} />}
       {shelf && <ShelfView catalog={catalog} adsEnabled={adsEnabled} kronan={kronanEnabled} initialQuery={shelfQuery} onCommit={commitShelf} existing={items.map(i => i.name)} onClose={() => { setShelf(false); setShelfQuery('') }} />}
+      {photoOpen && <PhotoScan existing={items.filter(i => !i.checked).map(i => i.name)} onCommit={commitPhoto} onClose={() => setPhotoOpen(false)} />}
       {shopMode && <ShoppingMode items={items} catalog={catalog} onToggle={onToggle} onScanCode={scanInStore} onClose={() => setShopMode(false)} onScanReceipt={onScanReceipt ? () => { setShopMode(false); landingEvent('list_done_scan', { once: false }); onScanReceipt() } : null} />}
     </div>
   )
