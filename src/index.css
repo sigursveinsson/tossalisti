@@ -2698,3 +2698,19 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 .tk-r-close { background: #fff; color: #1d6b3d; border: none; border-radius: 12px; padding: 10px 22px; font-weight: 700; }
 .tk-admin { display: flex; justify-content: center; gap: 16px; }
 .tk-admin .tk-reset { margin: 14px 0 0; }
+
+/* Gríptu á heimaskjá — sýniprufa (aðeins stjórnandi) */
+.gr-home { background: var(--navy, #15315e); border-radius: 18px; padding: 14px; margin: 12px 0; color: #fff; }
+.gr-home-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.gr-home-logo { font-weight: 800; font-size: 20px; }
+.gr-home-logo i { color: var(--cta, #f5a623); font-style: normal; }
+.gr-home-sub { font-size: 12.5px; opacity: .8; }
+.gr-offer { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; color: #3b2a20; border: none; border-radius: 14px; padding: 12px; cursor: pointer; }
+.gr-offer-ico { font-size: 26px; width: 44px; height: 44px; border-radius: 12px; background: #fbf5ee; display: flex; align-items: center; justify-content: center; flex: none; }
+.gr-offer-t { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gr-offer-t b { font-size: 15px; }
+.gr-offer-t small { font-size: 12.5px; color: #7a6553; }
+.gr-bar { display: block; height: 7px; border-radius: 4px; background: #efe4d7; overflow: hidden; margin-top: 3px; }
+.gr-bar em { display: block; height: 100%; background: var(--cta, #f5a623); border-radius: 4px; transition: width .4s; }
+.gr-offer-n { font-weight: 800; font-size: 18px; color: #3b2a20; }
+.gr-home-note { font-size: 12px; opacity: .8; margin: 10px 2px 0; }

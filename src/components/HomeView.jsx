@@ -136,13 +136,21 @@ export default function HomeView({ name, summary, lists = [], purchases = [], on
         {onWatch && <button className="hq-wide" onClick={() => onWatch()}><span className="hq-ic"><IconTrendingDown size={24} stroke={1.75} /></span><span><b>Kaupa seinna</b><small>{watchCount > 0 ? watchCount + (watchCount === 1 ? ' vara á Verðvakt. ' : ' vörur á Verðvakt. ') : ''}Vistaðu vörur úr vefverslunum á einn stað. Verðvaktin lætur þig vita ef verðið lækkar.</small></span></button>}
         {onWish && <button className="hq-wide" onClick={() => onWish()}><span className="hq-ic"><IconGift size={24} stroke={1.75} /></span><span><b>{hasWish ? 'Óskalistinn minn' : 'Búa til óskalista'}</b><small>Límdu slóð á vöru, deildu listanum og enginn gefur það sama.</small></span></button>}
       </div>
-      {/* Te & Kaffi sýniprufa (aðeins stjórnandi), fundur 16.12.2026 */}
+      {/* Gríptu á heimaskjá — sýniprufa (aðeins stjórnandi), fundur með Te & Kaffi 16.12.2026: tilboð í gangi + staða */}
       {onOpenTk && tkDemo != null && (
-        <button className="tk-home" onClick={onOpenTk}>
-          <span className="tk-home-ico">☕</span>
-          <span className="tk-home-t"><b>Te &amp; Kaffi stimpilkort</b><small>{Math.min(tkDemo, 6)} af 6 · frír bolli við 6 vörur</small></span>
-          <span className="tk-home-dots">{Array.from({ length: 6 }).map((_, i) => <i key={i} className={i < tkDemo ? 'on' : ''} />)}</span>
-        </button>
+        <section className="gr-home">
+          <div className="gr-home-h"><span className="gr-home-logo">Gríptu<i>.</i></span><span className="gr-home-sub">Tilboð í gangi</span></div>
+          <button className="gr-offer" onClick={onOpenTk}>
+            <span className="gr-offer-ico">☕</span>
+            <span className="gr-offer-t">
+              <b>Te &amp; Kaffi · frír bolli</b>
+              <small>{tkDemo >= 6 ? 'Kortið er fullt! Ýttu til að innleysa.' : `${Math.min(tkDemo, 6)} af 6 vörum · ${6 - Math.min(tkDemo, 6)} ${6 - Math.min(tkDemo, 6) === 1 ? 'vara' : 'vörur'} í frían bolla`}</small>
+              <span className="gr-bar"><em style={{ width: Math.round(Math.min(tkDemo, 6) / 6 * 100) + '%' }} /></span>
+            </span>
+            <span className="gr-offer-n">{Math.min(tkDemo, 6)}/6</span>
+          </button>
+          <p className="gr-home-note">Skannaðu kvittunina, hvar sem þú verslar. Umbunin safnast sjálfkrafa.</p>
+        </section>
       )}
       {tip && (
         <div className="home-tip" role="note">
