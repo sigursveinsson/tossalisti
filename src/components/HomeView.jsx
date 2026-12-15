@@ -44,7 +44,7 @@ function feedText(g) {
   return `kláraði „${g.item || 'verk'}“${g.n > 1 ? ` (${g.n}×)` : ''}`
 }
 
-export default function HomeView({ name, summary, lists = [], purchases = [], onOpenList, onOpenSpending, canInstall, onInstall, onOpenReminders, adsEnabled, bannerEnabled, hasSharedList = true, onInvite, cashback = 0, onOpenRewards, onOpenGriptu, onOpenRestock, rewardsEnabled = false, inPilot = true, onScanReceipt, onOpenReceipts, onCreateList, onDemoReceipt, wallet = [], onOpenWallet, staples = null, onOpenMyList, onAddStaples, onNewList, onVoice, voiceListName = '', inboxUnread = 0, inboxLatest = '', onOpenInbox, onWish, hasWish = false, onWatch, watchCount = 0, onHousehold, household = null, mailCard = false }) {
+export default function HomeView({ name, summary, lists = [], purchases = [], onOpenList, onOpenSpending, canInstall, onInstall, onOpenReminders, adsEnabled, bannerEnabled, hasSharedList = true, onInvite, cashback = 0, onOpenRewards, onOpenGriptu, onOpenRestock, rewardsEnabled = false, inPilot = true, onScanReceipt, onOpenReceipts, onCreateList, onDemoReceipt, wallet = [], onOpenWallet, staples = null, onOpenMyList, onAddStaples, onNewList, onVoice, voiceListName = '', inboxUnread = 0, inboxLatest = '', onOpenInbox, onWish, hasWish = false, onWatch, watchCount = 0, onHousehold, household = null, mailCard = false, tkDemo = null, onOpenTk }) {
   const [mailSeen, setMailSeen] = React.useState(() => { try { return !!localStorage.getItem('tossa.mailCardSeen') } catch { return false } })
   // 6.12.2026 — ábendingaspjald: eitt í einu, aðeins um eiginleika sem notandinn hefur ekki prófað. Lokað spjald
   // kemur ekki aftur og nýtt birtist í fyrsta lagi daginn eftir. Mælt: tip_show_<k>, tip_click_<k>, tip_close_<k>.
@@ -136,6 +136,14 @@ export default function HomeView({ name, summary, lists = [], purchases = [], on
         {onWatch && <button className="hq-wide" onClick={() => onWatch()}><span className="hq-ic"><IconTrendingDown size={24} stroke={1.75} /></span><span><b>Kaupa seinna</b><small>{watchCount > 0 ? watchCount + (watchCount === 1 ? ' vara á Verðvakt. ' : ' vörur á Verðvakt. ') : ''}Vistaðu vörur úr vefverslunum á einn stað. Verðvaktin lætur þig vita ef verðið lækkar.</small></span></button>}
         {onWish && <button className="hq-wide" onClick={() => onWish()}><span className="hq-ic"><IconGift size={24} stroke={1.75} /></span><span><b>{hasWish ? 'Óskalistinn minn' : 'Búa til óskalista'}</b><small>Límdu slóð á vöru, deildu listanum og enginn gefur það sama.</small></span></button>}
       </div>
+      {/* Te & Kaffi sýniprufa (aðeins stjórnandi), fundur 16.12.2026 */}
+      {onOpenTk && tkDemo != null && (
+        <button className="tk-home" onClick={onOpenTk}>
+          <span className="tk-home-ico">☕</span>
+          <span className="tk-home-t"><b>Te &amp; Kaffi stimpilkort</b><small>{Math.min(tkDemo, 6)} af 6 · frír bolli við 6 vörur</small></span>
+          <span className="tk-home-dots">{Array.from({ length: 6 }).map((_, i) => <i key={i} className={i < tkDemo ? 'on' : ''} />)}</span>
+        </button>
+      )}
       {tip && (
         <div className="home-tip" role="note">
           <button className="home-tip-main" onClick={() => tipGo(tip)}>

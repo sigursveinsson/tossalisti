@@ -102,13 +102,15 @@ s += [P("Samantekt", h2),
       P("Tossalisti les kassakvittanir úr öllum helstu verslunum og kaffihúsum. Appið sér því þegar viðskiptavinur kaupir Te &amp; Kaffi, hvort sem það er poki í Bónus, "
         "hylki í Krónunni eða bolli á kaffihúsi, og getur umbunað honum fyrir það."),
       P("Stefnt er að því að hefja samstarf við tvo aðra aðila í janúar. Samstarfið fer fram undir nafni Tossalista. Þegar fleiri samstarfsaðilar hafa bæst við fer "
-        "sérstakur vettvangur, Gríptu (griptu.is), í loftið.")]
+        "sérstakur vettvangur, Gríptu (griptu.is), í loftið."),
+      P("Tossalisti er í mjúkri opnun með um hundrað notendum, og áherslan hefur verið á að kvittanaskönnun virki á kvittunum úr öllum verslunum. "
+        "Formleg opnun er í janúar 2027, með app í App Store og fyrstu samstarfsaðilunum. Te &amp; Kaffi yrði samstarfsaðili frá upphafi.")]
 
 s += [P("Hvað Te &amp; Kaffi fær", h2), bullets([
     "<b>Eigin herferð í appinu í 6 mánuði.</b> Te &amp; Kaffi ákveður hvað kallar á umbun og hver umbunin er. Hægt er að breyta herferðinni á samningstímanum.",
     "<b>Efsta sæti í leit.</b> Þegar notandi skrifar „kaffi“, „espresso“, „púðar“ eða „hylki“ á innkaupalistann birtast vörur Te &amp; Kaffi efst, merktar „Kostað · Te &amp; Kaffi“.",
     "<b>Raddstýring.</b> Ef notandi segir „kaffi“ stingur appið upp á Te &amp; Kaffi-vöru. Notandinn getur alltaf valið almennt kaffi í staðinn.",
-    "<b>Einkaréttur í kaffiflokki.</b> Á samningstímanum er ekkert annað kaffimerki kostað í Tossalista.",
+    "<b>Einkaréttur í kaffiflokki.</b> Á samningstímanum er ekkert annað kaffimerki kostað í Tossalista. Ef samstarfið er framlengt eftir 6 mánuði hefur Te &amp; Kaffi forgang á kaffiflokkinn.",
     "<b>Auglýsingar á samfélagsmiðlum</b> sem kynna samstarfið, fjármagnaðar með allri greiðslunni.",
     "<b>Mánaðarleg skýrsla:</b> birtingar og smellir í auglýsingum, kvittanir með Te &amp; Kaffi-vörum, fjöldi kaupenda (nýir og endurteknir) og innleystar inneignir. "
     "Öll gögn eru samantekin. Engin persónugreinanleg gögn eru afhent og hópar undir 5 notendum eru ekki sýndir.",
@@ -118,15 +120,22 @@ s += [KeepTogether([P("Herferðin: Te &amp; Kaffi ræður reglunum", h2),
       P("Te &amp; Kaffi setur reglurnar: hvað viðskiptavinur þarf að kaupa, hvar og hve oft, og hver umbunin er. Kvittunin er sönnun á kaupunum, svo umbunin fer aðeins "
         "til þeirra sem raunverulega keyptu. Dæmi um herferðir:"),
       table([["Herferð", "Regla", "Umbun", "Markmið"],
-             ["<b>Fyrsti pokinn</b>", "Fyrstu kaup á Te &amp; Kaffi-kaffi í verslun", "Kaffibolli á kaffihúsi Te &amp; Kaffi", "Ná nýjum kaupendum og fá þá á kaffihúsið"],
+             ["<b>Fyrsti pokinn</b><br/><font color='#F5A623'>Mælt með fyrst</font>", "Fyrstu kaup á Te &amp; Kaffi-kaffi í verslun", "Kaffibolli á kaffihúsi Te &amp; Kaffi", "Ná nýjum kaupendum og fá þá á kaffihúsið"],
              ["<b>Tryggð í verslun</b>", "Te &amp; Kaffi keypt 3 sinnum á 2 mánuðum", "Kaffibolli", "Endurtekin kaup"],
              ["<b>Upphæð</b>", "Te &amp; Kaffi-vörur fyrir 5.000 kr. samtals", "Kaffibolli eða bakkelsi", "Stærri innkaupakarfa"],
-             ["<b>Kaffihúsakortið</b>", "5. heimsókn á kaffihús, staðfest með kvittun", "Frír bolli", "Stimpilkort án korts"],
-             ["<b>Árstíð</b>", "Jólakaffi eða sumarkaffi keypt á tímabilinu", "Kaffibolli", "Styðja árstíðavörur"]],
+             ["<b>Árstíð</b>", "Jólakaffi eða sumarkaffi keypt á tímabilinu", "Kaffibolli", "Styðja árstíðavörur"],
+             ["<b>Kaffihúsakortið</b><br/>(síðari áfangi)", "5. heimsókn á kaffihús, staðfest með kvittun", "Frír bolli", "Stimpilkort án korts"]],
             [CW*0.2, CW*0.32, CW*0.24, CW*0.24])]),
       Spacer(1, 7),
       P("Umbunin birtist í appinu og er innleyst á kaffihúsinu. Te &amp; Kaffi setur hámark á fjölda inneigna á mánuði svo kostnaðurinn sé fyrirsjáanlegur. "
-        "Herferðum má breyta eða skipta út á samningstímanum.")]
+        "Herferðum má breyta eða skipta út á samningstímanum."),
+      P("Herferðir sem byggja á kvittunum úr verslunum virka strax, því þær kvittanir skannar fólk nú þegar. Kaffihúsakvittanir eru sjaldnar teknar og "
+        "skannaðar, svo Kaffihúsakortið hentar betur sem síðari áfangi."),
+      KeepTogether([P("Óháð keðjunum, tilbúin fyrir þær", h2),
+      P("Herferðin hefst án aðkomu verslanakeðjanna. Viðskiptavinur kaupir Te &amp; Kaffi á fullu verði hvar sem er, og kvittunin staðfestir kaupin. "
+        "Keðjurnar fá fullt verð og þurfa ekkert að gera."),
+      P("Síðar getur afsláttur á Te &amp; Kaffi-vörum farið beint á kassann í verslun, ef keðjurnar vilja vera með. Kassakerfi stærstu keðjanna styðja "
+        "afsláttarmiða frá birgjum, og uppgjörið yrði eins og við hvert annað birgjatilboð. Sá möguleiki er í skoðun.")])]
 
 s += [P("Markaðsstarfið: öll greiðslan fer í auglýsingar", h2),
       P("Öllum 75.000 kr. á mánuði er varið í auglýsingar á samfélagsmiðlum sem kynna samstarf Tossalista og Te &amp; Kaffi. Te &amp; Kaffi verður áberandi í "
@@ -190,7 +199,7 @@ s += [KeepTogether([P("Kjör og skilmálar", h2),
              ["<b>Samningstími</b>", "6 mánuðir frá því að herferð fer í loftið"],
              ["<b>Greiðslur</b>", "Mánaðarlega gegn reikningi, fyrsta greiðsla þegar herferð hefst"],
              ["<b>Umbun til notenda</b>", "Fjármögnuð af Te &amp; Kaffi utan mánaðargjalds, með hámarki sem Te &amp; Kaffi setur"],
-             ["<b>Einkaréttur</b>", "Ekkert annað kaffimerki kostað í Tossalista á samningstímanum"],
+             ["<b>Einkaréttur</b>", "Ekkert annað kaffimerki kostað í Tossalista á samningstímanum. Forgangur á kaffiflokkinn við framlengingu."],
              ["<b>Persónuvernd</b>", "Te &amp; Kaffi fær aðeins samantekin gögn, aldrei úr hópum undir 5 notendum. Engin persónugreinanleg gögn eru afhent."],
              ["<b>Endurskoðun</b>", "Að 6 mánuðum liðnum, út frá mánaðarskýrslum"]],
             [CW*0.28, CW*0.72]),

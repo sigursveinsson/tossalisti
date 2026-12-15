@@ -36,7 +36,7 @@ def screen_list(img,d,sw,sh):
     d.text((46+tw+8,26),"6 eftir",font=F(SANS,13),fill=(200,214,235))
     items=[("Mjólk","Mjólkurvörur",(46,196,150)),("Bananar","Ávextir",(245,166,35)),
            ("Kjúklingur","Kjöt",(232,97,90)),("Klósettpappír","Heimili",(150,95,60)),
-           ("Egils Appelsín","Drykkir",(43,127,196)),("Brauð","Bakkelsi",(224,163,90))]
+           ("Appelsínusafi","Drykkir",(43,127,196)),("Brauð","Bakkelsi",(224,163,90))]
     y=hh+22
     for name,sub,col in items:
         cy=y+18
@@ -64,7 +64,7 @@ def screen_budget(img,d,sw,sh):
         rr(d,[22,by,22+int((sw-44)*frac),by+14],7,col)
         y+=58
 
-# ---------- screen: griptu cashback ----------
+# ---------- screen: griptu umbun (15.12.2026: stig í stað „cashback“, almennar vörur í stað Ölgerðarvara) ----------
 def screen_griptu(img,d,sw,sh):
     hh=66
     d.rectangle([0,0,sw,hh], fill=NAVY)
@@ -72,10 +72,10 @@ def screen_griptu(img,d,sw,sh):
     # navy card
     cx0,cy0,cx1,cy1=18,hh+16,sw-18,hh+16+120
     rr(d,[cx0,cy0,cx1,cy1],16,NAVY)
-    center(d,(cx0+cx1)/2,cy0+18,"450 kr",F(SANSB,46),GOLD)
-    center(d,(cx0+cx1)/2,cy0+82,"safnað cashback",F(SANS,14),(200,214,235))
+    center(d,(cx0+cx1)/2,cy0+18,"450 stig",F(SANSB,46),GOLD)
+    center(d,(cx0+cx1)/2,cy0+82,"safnað í Gríptu",F(SANS,14),(200,214,235))
     d.text((22,cy1+18),"Áunnið",font=F(SANS,13),fill=MUTED)
-    rows=[("Egils Appelsín","+30 kr"),("Egils Malt","+30 kr"),("Pepsi Max","+30 kr"),("Collab","+30 kr")]
+    rows=[("Kaffi 400 g","+30 stig"),("Morgunkorn","+30 stig"),("Súkkulaðikex","+30 stig"),("Appelsínusafi","+30 stig")]
     y=cy1+44
     for name,val in rows:
         d.text((22,y),name,font=F(SANSB,16),fill=NAVY)
@@ -97,7 +97,7 @@ xs=[175,653,1131]
 draw_phone(img,xs[0],py,pw,ph,screen_list)
 draw_phone(img,xs[1],py,pw,ph,screen_budget)
 draw_phone(img,xs[2],py,pw,ph,screen_griptu)
-labels=["Innkaupalistar","Bókhald","Cashback"]
+labels=["Innkaupalistar og skipulag","Bókhald","Umbun"]
 for x,lb in zip(xs,labels):
     center(d,x+pw/2,py+ph+18,lb,F(SANSB,22),NAVY)
 img.convert('RGB').save('/tmp/intro1.png','PNG')
@@ -107,7 +107,7 @@ img2=Image.new('RGBA',(W,H),NAVY+(255,)); d2=ImageDraw.Draw(img2)
 gold_kicker(d2,80,70,"FYRIR NOTANDANN",GOLD)
 d2.text((78,116),"Það sem notendur fá",font=F(SERIFB,50),fill=WHITE)
 feats=[("Sjáðu hvert peningarnir fara","Skannaðu kvittanir — appið flokkar útgjöldin sjálfkrafa."),
-       ("Fáðu cashback á vörurnar","Verðlaun frá vörumerkjum fyrir það sem þú kaupir hvort eð er."),
+       ("Fáðu umbun fyrir kaupin","Stig, inneign og upplifanir frá vörumerkjum fyrir það sem þú kaupir hvort eð er."),
        ("Deildu með fjölskyldunni","Sameiginlegir listar sem uppfærast hjá öllum í rauntíma."),
        ("Íslenskt og frítt","Íslenskar vörur, íslenskar verslanir, engin gjöld.")]
 y=250
