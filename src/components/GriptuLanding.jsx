@@ -101,7 +101,7 @@ export default function GriptuLanding({ session, onSignOut, onOpenDashboard }) {
       <section className="gl-hero" id="top">
         <div className="gl-hero-txt">
           <span className="gl-kicker">Stig fyrir innkaupin · í öllum búðum</span>
-          <h1>Fáðu <em>til baka</em> af vörunum sem þú kaupir hvort eð er.</h1>
+          <h1>Fáðu <em>umbun</em> fyrir vörurnar sem þú kaupir hvort eð er.</h1>
           <p className="gl-lead">Settu vöruna á listann, skannaðu kvittunina eftir búðarferðina — og Gríptu safnar fyrir þig. Sama hvort þú verslar í Bónus, Krónunni, Nettó eða Hagkaup.</p>
           <div className="gl-cta">
             <a className="gl-btn primary big" href="#tilbod"><IconGift size={19} stroke={2} /> Sjá tilboðin{offerCount ? ` (${offerCount})` : ''}</a>

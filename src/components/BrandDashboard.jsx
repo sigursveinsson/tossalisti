@@ -37,6 +37,11 @@ const QUESTIONS = [
 ]
 
 // brandUser: { brand_id, name, role } → vörumerkjanotandi sér AÐEINS sitt vörumerki (ekkert val, engin keðjuskipting).
+// Kynningarmerki fyrir fundi: birtast aðeins stjórnanda og alltaf sem SÝNIDÆMI (tilbúin gögn).
+const DEMO_BRANDS = [
+  { id: 'demo-ojk', name: 'ÓJ&K-Ísam (sýnidæmi)', products: ['Pampers bleyjur', 'Fairy uppþvottalögur', 'Ariel þvottaefni', 'Gillette rakvélablöð', 'Colgate tannkrem', 'HiPP barnamatur', 'Myllan heimilisbrauð', 'Frón mjólkurkex', 'Jómfrúin remúlaði'] },
+]
+
 export default function BrandDashboard({ onClose, brandUser = null, onSignOut, onOpenApp = null }) {
   useBackClose(true, onClose)
   const isBrandUser = !!brandUser
@@ -59,11 +64,14 @@ export default function BrandDashboard({ onClose, brandUser = null, onSignOut, o
   const [asking, setAsking] = useState(false)
 
   const setModeP = (m) => { setMode(m); try { localStorage.setItem('korfan.bd.mode', m) } catch (e) {} }
-  const isDemo = mode === 'demo'
+  const isDemoBrand = String(brandId).startsWith('demo-')
+  const isDemo = mode === 'demo' || isDemoBrand
+  useEffect(() => { if (isDemoBrand && tab !== 'overview') setTab('overview') }, [isDemoBrand, tab])
 
   useEffect(() => {
     Promise.all([store.getRewardBrands(), store.getRewardMatchList()]).then(([b, p]) => {
-      setBrands(b || []); setProducts(p || [])
+      // Kynningarmerki (aðeins stjórnandi, aðeins sýnidæmi — engin vara virk í gagnagrunni)
+      setBrands(isBrandUser ? (b || []) : [...(b || []), ...DEMO_BRANDS.map(({ id, name }) => ({ id, name }))]); setProducts(p || [])
       if (isBrandUser) { setBrandId(brandUser.brand_id); return }
       const nathan = (b || []).find(x => /nathan/i.test(x.name))
       setBrandId((nathan || (b || [])[0] || {}).id || '')
@@ -72,7 +80,7 @@ export default function BrandDashboard({ onClose, brandUser = null, onSignOut, o
 
   // Talning frá fyrsta degi (engin sundurliðun, engin k-regla þarf): sýnir að eitthvað er að gerast.
   useEffect(() => {
-    if (!brandId) return
+    if (!brandId || isDemoBrand) { setLive(null); setOpenRed(0); return }
     setLive(null)
     store.brandLiveCounts(brandId).then(setLive).catch(() => setLive(null))
     store.brandRedemptions(brandId).then(l => setOpenRed((l || []).filter(r => r.status === 'approved').length)).catch(() => {})
@@ -89,7 +97,10 @@ export default function BrandDashboard({ onClose, brandUser = null, onSignOut, o
   }, [brandId, days, isDemo])
 
   const brand = brands.find(b => b.id === brandId) || (isBrandUser ? { id: brandUser.brand_id, name: brandUser.name } : null)
-  const brandProducts = useMemo(() => products.filter(p => p.brand_id === brandId).map(p => p.name), [products, brandId])
+  const brandProducts = useMemo(() => {
+    const d = DEMO_BRANDS.find(x => x.id === brandId)
+    return d ? d.products : products.filter(p => p.brand_id === brandId).map(p => p.name)
+  }, [products, brandId])
   const data = isDemo ? (brand ? demoDashboard(brand.name, brandProducts, days) : null) : real
   const ready = data && !data.insufficient
 
@@ -148,10 +159,10 @@ export default function BrandDashboard({ onClose, brandUser = null, onSignOut, o
 
         <div className="bd-tabs">
           <button className={tab === 'overview' ? 'on' : ''} onClick={() => setTab('overview')}>Yfirlit</button>
-          <button className={tab === 'products' ? 'on' : ''} onClick={() => setTab('products')}>Vörur</button>
-          <button className={tab === 'campaigns' ? 'on' : ''} onClick={() => setTab('campaigns')}>Herferðir</button>
-          <button className={tab === 'redemptions' ? 'on' : ''} onClick={() => setTab('redemptions')}>Útleysingar{openRed > 0 && <span className="bd-tabcount">{openRed}</span>}</button>
-          {!isBrandUser && <button className={tab === 'access' ? 'on' : ''} onClick={() => setTab('access')}>Aðgangur</button>}
+          {!isDemoBrand && <button className={tab === 'products' ? 'on' : ''} onClick={() => setTab('products')}>Vörur</button>}
+          {!isDemoBrand && <button className={tab === 'campaigns' ? 'on' : ''} onClick={() => setTab('campaigns')}>Herferðir</button>}
+          {!isDemoBrand && <button className={tab === 'redemptions' ? 'on' : ''} onClick={() => setTab('redemptions')}>Útleysingar{openRed > 0 && <span className="bd-tabcount">{openRed}</span>}</button>}
+          {!isBrandUser && !isDemoBrand && <button className={tab === 'access' ? 'on' : ''} onClick={() => setTab('access')}>Aðgangur</button>}
         </div>
 
         {tab === 'overview' && <div className="bd-controls">

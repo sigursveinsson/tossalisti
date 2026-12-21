@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import GriptuOffers from './GriptuOffers.jsx'
+import GriptuOffers, { offersDemo } from './GriptuOffers.jsx'
 import { store } from '../lib/store.js'
 import { IconGift, IconReceipt, IconChevronRight, IconTicket, IconCopy, IconCheck, IconClock } from '@tabler/icons-react'
 
@@ -81,7 +81,9 @@ function Award({ a }) {
 export default function GriptuTab({ points = 0, threshold = 800, onScan, onOpenRewards, onAdd, onList, refreshKey }) {
   const [camps, setCamps] = useState(null)
   const [awards, setAwards] = useState([])
+  const demo = offersDemo() // sýnidæmi: aðeins tilboð vörumerkisins, engar lifandi herferðir/vinningar annarra
   useEffect(() => {
+    if (demo) { setCamps([]); setAwards([]); return }
     store.myCampaigns().then(setCamps).catch(() => setCamps([]))
     store.myAwards().then(setAwards).catch(() => setAwards([]))
   }, [refreshKey])
@@ -112,7 +114,7 @@ export default function GriptuTab({ points = 0, threshold = 800, onScan, onOpenR
         </>
       )}
 
-      <h3 className="gt-h">Vörur sem gefa stig núna</h3>
+      <h3 className="gt-h">{demo ? 'Tilboð í gangi' : 'Vörur sem gefa stig núna'}</h3>
       <GriptuOffers onAdd={onAdd} onList={onList} />
     </div>
   )

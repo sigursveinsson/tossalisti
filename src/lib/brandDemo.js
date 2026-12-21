@@ -28,6 +28,16 @@ const KNOWN = [
   [/malt/i, 0.15, 0.39, 319],
   [/ritz/i, 0.12, 0.31, 459],
   [/salsa/i, 0.08, 0.19, 529],
+  // ÓJ&K-Ísam kynning (22.12): bleyjur = mikil tryggð og endurkaup
+  [/pampers/i, 0.16, 0.71, 3290],
+  [/fairy/i, 0.12, 0.38, 549],
+  [/ariel/i, 0.09, 0.42, 1890],
+  [/gillette/i, 0.06, 0.55, 2490],
+  [/colgate/i, 0.10, 0.33, 459],
+  [/hipp/i, 0.07, 0.58, 389],
+  [/myllan/i, 0.22, 0.49, 589],
+  [/frón|fron/i, 0.14, 0.31, 399],
+  [/jómfrú|jomfru/i, 0.05, 0.27, 599],
 ]
 
 const CHAINS = [

@@ -1390,6 +1390,8 @@ button { font-family: inherit; cursor: pointer; }
 .go-name small { font-weight: 500; color: var(--ink2); }
 .go-reward { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font-size: 12.5px; font-weight: 800; color: var(--green-ink); border: 1px solid rgba(46,170,130,.45); border-radius: 999px; padding: 2px 9px; }
 .go-until { font-size: 11.5px; color: var(--ink2); }
+.go-reward-free { color: #9a5b00; border-color: rgba(232,160,32,.55); background: #fff7e6; }
+.go-reward-cross { color: #1d4ed8; border-color: rgba(59,130,246,.45); background: #eff6ff; }
 .go-add { margin-top: auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 36px; border-radius: 10px; background: var(--navy); color: #fff; font-size: 13.5px; font-weight: 700; text-decoration: none; }
 .go-add:hover { background: #1d4380; }
 .go-empty { color: var(--ink2); font-size: 14.5px; padding: 18px 0; }

@@ -44,7 +44,7 @@ function feedText(g) {
   return `kláraði „${g.item || 'verk'}“${g.n > 1 ? ` (${g.n}×)` : ''}`
 }
 
-export default function HomeView({ name, summary, lists = [], purchases = [], onOpenList, onOpenSpending, canInstall, onInstall, onOpenReminders, adsEnabled, bannerEnabled, hasSharedList = true, onInvite, cashback = 0, onOpenRewards, onOpenGriptu, onOpenRestock, rewardsEnabled = false, inPilot = true, onScanReceipt, onOpenReceipts, onCreateList, onDemoReceipt, wallet = [], onOpenWallet, staples = null, onOpenMyList, onAddStaples, onNewList, onVoice, voiceListName = '', inboxUnread = 0, inboxLatest = '', onOpenInbox, onWish, hasWish = false, onWatch, watchCount = 0, onHousehold, household = null, mailCard = false, tkDemo = null, onOpenTk }) {
+export default function HomeView({ name, summary, lists = [], purchases = [], onOpenList, onOpenSpending, canInstall, onInstall, onOpenReminders, adsEnabled, bannerEnabled, hasSharedList = true, onInvite, cashback = 0, onOpenRewards, onOpenGriptu, onOpenRestock, rewardsEnabled = false, inPilot = true, onScanReceipt, onOpenReceipts, onCreateList, onDemoReceipt, wallet = [], onOpenWallet, staples = null, onOpenMyList, onAddStaples, onNewList, onVoice, voiceListName = '', inboxUnread = 0, inboxLatest = '', onOpenInbox, onWish, hasWish = false, onWatch, watchCount = 0, onHousehold, household = null, mailCard = false, tkDemo = null, onOpenTk, onGriptuQuick }) {
   const [mailSeen, setMailSeen] = React.useState(() => { try { return !!localStorage.getItem('tossa.mailCardSeen') } catch { return false } })
   // 6.12.2026 — ábendingaspjald: eitt í einu, aðeins um eiginleika sem notandinn hefur ekki prófað. Lokað spjald
   // kemur ekki aftur og nýtt birtist í fyrsta lagi daginn eftir. Mælt: tip_show_<k>, tip_click_<k>, tip_close_<k>.
@@ -126,7 +126,8 @@ export default function HomeView({ name, summary, lists = [], purchases = [], on
       )}
       <div className="home-quick">
         {onScanReceipt && <button onClick={() => onScanReceipt()}><span className="hq-ic"><IconReceipt size={24} stroke={1.75} /></span><b>Skanna kvittun</b></button>}
-        {onVoice && <button onClick={() => onVoice()}><span className="hq-ic"><IconMicrophone size={24} stroke={1.75} /></span><b>Tala inn á lista</b>{voiceListName ? <small>{voiceListName}</small> : null}</button>}
+        {onGriptuQuick && <button className="hq-griptu" onClick={() => onGriptuQuick()}><span className="hq-ic"><IconGift size={24} stroke={1.75} /></span><b>Gríptu</b><small>Tilboð í gangi</small></button>}
+        {onVoice && !onGriptuQuick && <button onClick={() => onVoice()}><span className="hq-ic"><IconMicrophone size={24} stroke={1.75} /></span><b>Tala inn á lista</b>{voiceListName ? <small>{voiceListName}</small> : null}</button>}
         {firstTime && onCreateList
           ? <button onClick={() => onCreateList()}><span className="hq-ic"><IconShoppingCart size={24} stroke={1.75} /></span><b>Búa til lista</b></button>
           : onNewList && <button onClick={() => onNewList()}><span className="hq-ic"><IconPlus size={24} stroke={1.75} /></span><b>Nýr listi</b></button>}
