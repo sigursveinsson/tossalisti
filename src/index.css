@@ -2202,6 +2202,9 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 .home-quick .hq-ic{width:40px;height:40px;border-radius:12px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;}
 .home-quick b{font-size:15px;}
 .home-quick small{font-size:12.5px;color:var(--muted);}
+.home-quick button.hq-griptu{background:var(--navy);border-color:var(--navy);color:var(--cta);}
+.home-quick button.hq-griptu .hq-ic{background:rgba(255,255,255,.12);color:var(--cta);}
+.home-quick button.hq-griptu small{color:rgba(255,255,255,.75);}
 .rc-demo-head{display:flex;gap:14px;align-items:center;margin:6px 0 14px;}
 .rc-demo-head img{width:74px;height:104px;object-fit:cover;object-position:top;border-radius:10px;border:1px solid var(--line);flex:none;}
 .rc-demo-head b{display:block;font-size:17px;color:var(--navy);}
