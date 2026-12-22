@@ -307,6 +307,7 @@ export default function Auth() {
       </div>
 
       <p className="landing-foot">Ókeypis · engar kortaupplýsingar · íslenskt · virkar í síma og vafra</p>
+      <details className="why-free"><summary>Af hverju er þetta ókeypis?</summary><p>Tossalisti er og verður ókeypis fyrir notendur. Reksturinn er fjármagnaður með samstarfi við vörumerki, sem bjóða umbun og tilboð í gegnum Gríptu og geta birst sem merktar tillögur á innkaupalistanum. Við seljum ekki gögnin þín. Vörumerki fá aðeins samanteknar tölur, aldrei upplýsingar um einstaka notendur eða heimili.</p></details>
       <p className="landing-legal">Tossalisti er rekinn af Wonder ehf., kt. 471119-1560 · <a href="/personuvernd.html" target="_blank" rel="noopener">Persónuvernd</a></p>
     </div>
   )

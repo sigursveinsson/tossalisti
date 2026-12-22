@@ -37,6 +37,7 @@ export default function WelcomeGuest({ onScan, onDemo, onList, onVoice, onSkip }
 
         <button className="wg-skip" onClick={pick('welcome_skip', onSkip)}>Skoða appið fyrst</button>
         <p className="wg-legal">Ókeypis. Með því að nota appið samþykkir þú <a href="/personuvernd.html" target="_blank" rel="noopener">persónuverndarstefnuna</a>.</p>
+        <details className="why-free"><summary>Af hverju er þetta ókeypis?</summary><p>Tossalisti er og verður ókeypis fyrir notendur. Reksturinn er fjármagnaður með samstarfi við vörumerki, sem bjóða umbun og tilboð í gegnum Gríptu og geta birst sem merktar tillögur á innkaupalistanum. Við seljum ekki gögnin þín. Vörumerki fá aðeins samanteknar tölur, aldrei upplýsingar um einstaka notendur eða heimili.</p></details>
       </div>
     </div>
   )
