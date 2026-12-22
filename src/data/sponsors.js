@@ -60,11 +60,44 @@ export const CATEGORY_SPONSORS = {
 // Drykkjadeildin (beverages) er Ölgerðar fyrir flokkahausinn, svo þessar Nathan-vörur
 // birtast aðeins sem kostaðar tillögur þegar leitað er að nafni/leitarorði.
 const EXTRA_SUGGEST = [
+  // ---- ÓJ&K-Ísam (22.12.2026): SÝNIDÆMI fyrir fundinn. adminOnly + featured + exclusive = aðeins stjórnandi sér,
+  // efst, og ef ÓJ&K-vara passar við leitina birtast EKKI aðrar kostaðar vörur (t.d. Libero frá Nathan við „bleyjur").
+  // Myndir úr vefverslun ÓJ&K. Enginn samningur — ekki sýna öðrum notendum.
+  { brand: 'ÓJ&K-Ísam', dept: 'household', adminOnly: true, featured: true, exclusive: true,
+    terms: ['bleyj', 'bleij', 'bleiu', '=bleia', '=bleiur', '=bleyja', 'pampers', 'blautþurrk', 'blautthurrk', 'blautklút', 'blautklut'],
+    products: [
+      { name: 'Pampers Baby-Dry bleyjur stærð 4', generic: 'Bleyjur', color: '#2BA3A0', image: 'https://stojkisamprodpsb4n9.blob.core.windows.net/ojkisam/b6fa0d6d-e11e-4ca4-88ce-4e4050b9aadd.jpg' },
+      { name: 'Pampers Sensitive blautþurrkur', generic: 'Blautþurrkur', color: '#2BA3A0', image: 'https://stojkisamprodpsb4n9.blob.core.windows.net/ojkisam/cbb72a14-b32a-41d3-ab8e-23d79dc8b01e.jpg' },
+    ] },
+  { brand: 'ÓJ&K-Ísam', dept: 'household', adminOnly: true, featured: true, exclusive: true,
+    terms: ['uppþvott', 'uppthvott', 'fairy', '=sápa', '=uppþvottalögur'],
+    products: [{ name: 'Fairy uppþvottalögur', generic: 'Uppþvottalögur', color: '#2E9B57', image: 'https://stojkisamprodpsb4n9.blob.core.windows.net/ojkisam/bb86f788-c625-415a-a10a-5b109b132deb.jpg' }] },
+  { brand: 'ÓJ&K-Ísam', dept: 'household', adminOnly: true, featured: true, exclusive: true,
+    terms: ['þvottaef', 'thvottaef', 'þvottaduft', 'thvottaduft', '=þvottalögur', 'ariel', '=þvottur'],
+    products: [{ name: 'Ariel þvottaefni', generic: 'Þvottaefni', color: '#1B6E3A', image: 'https://stojkisamprodpsb4n9.blob.core.windows.net/ojkisam/80d7f52b-1eed-419d-8ef6-6dc1f1d030ea.jpg' }] },
+  { brand: 'ÓJ&K-Ísam', dept: 'personalcare', adminOnly: true, featured: true, exclusive: true,
+    terms: ['rakvél', 'rakvel', 'rakblöð', 'rakblod', 'rakvélablöð', 'gillette', 'raksápa', 'rakfroð'],
+    products: [{ name: 'Gillette Fusion5 rakvélablöð', generic: 'Rakvélablöð', color: '#E8730C', image: 'https://stojkisamprodpsb4n9.blob.core.windows.net/ojkisam/68b719ce-ac64-4721-9b16-9f9d2feb5551.jpg' }] },
+  { brand: 'ÓJ&K-Ísam', dept: 'personalcare', adminOnly: true, featured: true, exclusive: true,
+    terms: ['tannkrem', 'colgate', 'tannbursta'],
+    products: [{ name: 'Colgate tannkrem', generic: 'Tannkrem', color: '#C8102E', image: 'https://stojkisamprodpsb4n9.blob.core.windows.net/ojkisam/e2218275-73bc-473d-b2c6-cbfcaef1c2f7.jpg' }] },
+  { brand: 'ÓJ&K-Ísam', dept: 'pantry', adminOnly: true, featured: true, exclusive: true,
+    terms: ['barnamat', 'skvís', 'skvis', 'hipp', 'ungbarna', 'barnagraut'],
+    products: [{ name: 'HiPP barnamatur skvísa', generic: 'Barnamatur', color: '#5B8C3A', image: 'https://stojkisamprodpsb4n9.blob.core.windows.net/ojkisam/e0650a15-03b7-4ca6-b416-fde4b5f25466.jpg' }] },
+  { brand: 'ÓJ&K-Ísam', dept: 'snacks', adminOnly: true, featured: true, exclusive: true,
+    terms: ['=kex', 'mjólkurkex', 'mjolkurkex', 'frón', 'fron'],
+    products: [{ name: 'Frón mjólkurkex', generic: 'Mjólkurkex', color: '#1F3B9B', image: 'https://stojkisamprodpsb4n9.blob.core.windows.net/ojkisam/1593eb0c-b75d-42d3-8b1b-4e63aba0e2f6.png' }] },
+  { brand: 'ÓJ&K-Ísam', dept: 'pantry', adminOnly: true, featured: true, exclusive: true,
+    terms: ['remúl', 'remul', 'jómfrú', 'jomfru'],
+    products: [{ name: 'Jómfrúin remúlaði', generic: 'Remúlaði', color: '#C9A227', image: 'https://stojkisamprodpsb4n9.blob.core.windows.net/ojkisam/64461323-3445-403f-889d-d7231b42bd35.png' }] },
+  { brand: 'ÓJ&K-Ísam', dept: 'bakery', adminOnly: true, featured: true, exclusive: true,
+    terms: ['=brauð', '=braud', 'heimilisbrauð', 'samlokubrauð', 'myllan', 'mylla'],
+    products: [{ name: 'Myllan heimilisbrauð', generic: 'Brauð', color: '#B5651D', image: null }] },
   // ---- Te & Kaffi (13.12.2026): PRUFA fyrir fundinn 16.12. `adminOnly` = birtist AÐEINS stjórnanda (Sverri), óháð
   // ads_enabled, og efst í tillögum (`featured`). Engin samningur kominn — ekki sýna öðrum notendum.
   // Heiti og verð úr kvittunum (sjá research_notes/Te og Kaffi/strimlar.md).
   {
-    brand: 'Te & Kaffi', dept: 'beverages', adminOnly: true, featured: true,
+    brand: 'Te & Kaffi', dept: 'beverages', adminOnly: true, featured: true, off: true, // slökkt 22.12.2026 (ÓJ&K-fundur)
     terms: ['kaffi', 'kaff', 'espresso', 'kaffibaun', 'kaffipúð', 'kaffipud', 'kaffihylk', 'hylki', 'púðar', 'pudar', 'cappuccino', 'latte', 'french roast', 'mokka', 'jólakaffi', 'jolakaffi', 'te & kaffi', 'te og kaffi', 'te&kaffi', 't&k'],
     products: [
       { name: 'Te & Kaffi French Roast 400 g', generic: 'Kaffi', color: '#3B2A20', image: null },
@@ -149,7 +182,7 @@ function blocksFor(opts = { ads: true, admin: false }) {
     ...Object.entries(CATEGORY_SPONSORS).map(([dept, s]) => ({ ...s, dept })),
     ...EXTRA_SUGGEST,
   ]
-  return all.filter(b => b.adminOnly ? !!opts.admin : opts.ads !== false)
+  return all.filter(b => !b.off && (b.adminOnly ? !!opts.admin : opts.ads !== false))
 }
 
 export function sponsorFor(itemName, opts) {
@@ -186,12 +219,16 @@ export function sponsoredSuggest(query, limit = 4, opts) {
   for (const s of blocks) {
     const termHit = (s.terms || []).some(t => termMatch(q, t))
     for (const p of s.products) {
-      if (p.name.toLowerCase().includes(q) || termHit) {
-        out.push({ name: p.name, brand: s.brand, dept: s.dept, color: p.color, image: p.image, featured: !!s.featured })
+      const pn = p.name.toLowerCase()
+      // ÓJ&K-sýnidæmi (exclusive): heiti passar aðeins í upphafi orðs að fullu („mjólk“ á ekki að sýna mjólkurkex)
+      const nameHit = s.exclusive ? (pn.startsWith(q) || pn.split(/\s+/).includes(q)) : pn.includes(q)
+      if (nameHit || termHit) {
+        out.push({ name: p.name, brand: s.brand, dept: s.dept, color: p.color, image: p.image, featured: !!s.featured, exclusive: !!s.exclusive })
       }
     }
   }
   // Innan hvers hóps: vara sem heitir það sem leitað er að fyrst (t.d. „jólakaffi" → Jólakaffi efst)
+  if (out.some(o => o.exclusive)) out.splice(0, out.length, ...out.filter(o => o.exclusive))
   const score = o => (o.featured ? 2 : 0) + (o.name.toLowerCase().includes(q) ? 1 : 0)
   out.sort((a, b) => score(b) - score(a))
   const seen = new Set()
