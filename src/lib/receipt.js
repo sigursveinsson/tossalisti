@@ -147,6 +147,8 @@ async function visionInvoke(images, products) {
   if (data && data.ai_down) { visionInvoke.lastError = data.error || 'ai_down'; return { ai_down: true } }
   if (error || !data || data.error) { visionInvoke.lastError = (error && error.message) || (data && data.error) || 'unknown'; return null }
   visionInvoke.lastError = null
+  // Erlend kvittun heldur aurum (5,50 EUR); krónur eru heiltölur.
+  const rnd = data.foreign ? (n) => Math.round(n * 100) / 100 : Math.round
   const items = Array.isArray(data.items)
     ? data.items.map(i => ({
         name: String(i.name || '').trim(),
@@ -154,13 +156,13 @@ async function visionInvoke(images, products) {
         price: i.price == null ? null : Number(i.price),
         reward_product_id: i.reward_product_id || null,
         warranty_years: [2, 5].includes(Number(i.warranty_years)) ? Number(i.warranty_years) : 0,
-        _d: Number(i.discount) > 0 ? Math.round(Number(i.discount)) : 0,
+        _d: Number(i.discount) > 0 ? rnd(Number(i.discount)) : 0,
       })).filter(i => i.name)
     : []
   // Afsláttur/tilboð (t.d. „Eldgrill+Coke -449“): gervigreindin sleppir afsláttarlínum og skilar summu þeirra í
   // discount_total. Bætt við sem ein neikvæð lína svo línurnar stemmi við samtölu kvittunarinnar — en aðeins ef
   // það færir summuna NÆR samtölunni (ef afslátturinn var þegar dreginn frá vöruverði er engu bætt við).
-  const disc = Number(data.discount_total) > 0 ? Math.round(Number(data.discount_total)) : 0
+  const disc = Number(data.discount_total) > 0 ? rnd(Number(data.discount_total)) : 0
   const tot = data.total == null ? null : Number(data.total)
   // Afslætti sem gervigreindin tengdi við ákveðna vöru („d“) er dregið beint frá verði þeirrar vöru; afgangurinn
   // (t.d. afsláttur af allri körfunni) verður áfram ein lína „Afsláttur“.
@@ -170,8 +172,8 @@ async function visionInvoke(images, products) {
       const perItem = items.reduce((a, i) => a + (i._d && i.price != null && i._d <= i.price ? i._d : 0), 0)
       let rest = disc
       if (perItem > 0 && perItem <= disc) {
-        for (const i of items) if (i._d && i.price != null && i._d <= i.price) i.price = i.price - i._d
-        rest = disc - perItem
+        for (const i of items) if (i._d && i.price != null && i._d <= i.price) i.price = rnd(i.price - i._d)
+        rest = rnd(disc - perItem)
       }
       if (rest > 0) items.push({ name: 'Afsláttur', qty: 1, price: -rest, reward_product_id: null, warranty_years: 0 })
     }
@@ -186,6 +188,8 @@ async function visionInvoke(images, products) {
     scan_id: data.scan_id || null,
     // Sannprófun netþjóns: línur ≈ samtala og VSK trúverðugur. unreadable = myndin of óskýr (engar línur skilaðar).
     check: data.check || null, verified: !!data.verified, unreadable: !!data.unreadable,
+    // Erlend kvittun: upphæðirnar eru í `currency` (null = óþekktur). Skanninn spyr notandann og umreiknar í krónur.
+    foreign: !!data.foreign, currency: data.currency || null, fx: data.fx || null,
   }
 }
 
@@ -266,7 +270,7 @@ export function reviewReason(res) {
   const items = res.items || []
   const sum = items.reduce((a, i) => a + (Number(i.price) || 0), 0)
   const tot = res.total == null ? null : Number(res.total)
-  const mismatch = items.length > 0 && tot > 0 && Math.abs(sum - tot) > Math.max(5, tot * 0.002)
+  const mismatch = items.length > 0 && tot > 0 && Math.abs(sum - tot) > (res.foreign ? Math.max(0.05, tot * 0.005) : Math.max(5, tot * 0.002))
   return res.failed || (res.check && res.check.ok === false ? 'unverified' : mismatch ? 'mismatch' : null)
 }
 async function storeReview(res, files, reason, consent) {

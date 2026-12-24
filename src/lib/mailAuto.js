@@ -36,6 +36,7 @@ export function runMailAuto() {
           const ok = !res.failed && lines.length >= 2 && res.total != null && Number(res.total) > 0
             && (res.store || '').trim() && /^\d{4}-\d{2}-\d{2}$/.test(res.date || '') && plausibleDate(res.date)
             && res.check && res.check.ok === true
+            && !res.foreign // erlendur gjaldmiðill: notandinn staðfestir í skannanum
           if (!ok) { waiting++; continue }
           const payload = {
             store: res.store.trim(), purchased_at: res.date, total: Number(res.total),

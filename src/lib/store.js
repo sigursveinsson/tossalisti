@@ -801,6 +801,8 @@ const cloud = {
       ...(p.return_until ? { return_until: p.return_until } : {}),
       receipt_no: p.receipt_no || null, register: p.register || null, receipt_time: p.receipt_time || null, vat_total: p.vat_total ?? null,
       scan_id: p.scan_id || null,
+      // Erlend kvittun: total er í krónum, upphafleg upphæð og gengi geymd með
+      ...(p.currency ? { currency: p.currency, total_orig: p.total_orig ?? null, fx_rate: p.fx_rate ?? null, fx_date: p.fx_date || null } : {}),
     }).select().single()
     if (error) throw error
     if (p.items && p.items.length) {

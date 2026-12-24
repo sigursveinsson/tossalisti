@@ -2,6 +2,13 @@
 
 _Uppfært: 10. júní 2026. Þetta skjal er til að opna nýja Cowork-lotu með fullt samhengi — límdu efstu hlutana inn eða vísaðu í skrána._
 
+## ERLENDAR KVITTANIR Í KRÓNUR (24. des 2026) — GAGNAGRUNNUR Í LOFTINU, FRAMENDI BÍÐUR PUSH
+- Tilefni (Sverrir): litháískar kvittanir í evrum vistuðust sem krónur. Spyrja á notandann þegar hann skannar.
+- **Edge-fall `parse-receipt`:** skilar `country`, `currency`, `foreign` og `fx` (gengi kaupdags frá Frankfurter, enginn lykill). Erlendar upphæðir halda aurum. `{fx:{currency,date}}` skilar aðeins gengi. Heimild: `supabase/functions/parse-receipt/index.ts`.
+- **Framendi:** `CurrencyAsk.jsx` spyr „Er þessi kvittun í evrum?“ áður en erlend kvittun vistast (líka fyrsta kvittun, engin sjálfvirk vistun). `lib/currency.js` geymir gjaldmiðlana. Náist gengið ekki má slá það inn. „Er kvittunin í erlendum gjaldmiðli?“ er í ritlinum ef appið þekkti hana ekki. Kvittanir úr tölvupósti í erlendri mynt bíða staðfestingar (`mailAuto.js`).
+- **Gagnagrunnur (migration `purchases_foreign_currency`):** `purchases.currency`, `total_orig`, `fx_rate`, `fx_date`. `total` og `purchase_items.price` eru alltaf í krónum. `receipt_scans` geymir upphæðirnar eins og þær standa á kvittuninni.
+- Prófað: vite-bygging, undef-check, skjárinn með fölsuðum svörum, og fallið í loftinu með tilbúnum texta-kvittunum (litháísk → EUR, dönsk → DKK, Bónus → ISK). ÓPRÓFAÐ: ljósmynd af erlendri kvittun og appið á síma.
+
 ## VÖRUMYND — MYND AF MÖRGUM VÖRUM (14. des 2026) — GAGNAGRUNNUR OG EDGE-FALL Í LOFTINU, FRAMENDI BÍÐUR PUSH
 - Tilefni (Sverrir): taka eina mynd af mörgum vörum og fá þær á listann (innblástur: „hópmyndaskanni“).
 - **AÐEINS STJÓRNANDI til að byrja með (ósk Sverris 14.12):** takkinn sést bara ef isAdmin; app_settings photo_scan_monthly_limit = 0 fyrir aðra. Opna fyrir alla: fjarlægja `isAdmin &&` við takkann í ListView og setja þakið á 30.
@@ -1344,3 +1351,30 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Fyrsta athugun (des. 2026): brauð 106 línur/23 notendur, ostur 66/19, kók/pepsi 63/18, nýmjólk 45/15, skyr 42/12, bananar 37/10, smjör 31/19, kaffi 22/7, egg aðeins 4.
 - Aðferð: nákvæm vara+stærð, miðgildi einingaverðs, lágmark ≥5 notendur á vöru. Allar búðir saman, ALDREI eftir keðjum (Krónu/Festi-loforð). Fyrsta mæling des→jan, birt seint í jan./byrjun feb.
 - Verkefni #101.
+
+## Markmið 2027 — ákvörðun 24.12.2026
+- Vandinn: nýir notendur hafa engin gögn til að setja upphæðarmarkmið.
+- Leið: **Janúar = mælingarmánuður.** Fyrsta markmiðið er að skanna ÖLL innkaup í janúar (framvinda viku fyrir viku). Í byrjun febrúar: „Janúar kostaði X — viltu setja markmið fyrir febrúar?“ með tillögu úr eigin gögnum (meðaltal −10%).
+- Sala fyrst: fólk þarf að skanna til að markmiðin verði mælanleg. Sagan í pósti/auglýsingum: „Janúar: sjáðu hvert peningarnir fara. Febrúar: taktu stjórnina.“
+- Tæknilega til: tafla budget_goals (tóm, RLS) og drög src/components/BudgetGoals.jsx (EKKI tengd) — nýtist í febrúar.
+- Ekkert smíðað meira fyrr en Sverrir gefur grænt ljós.
+
+## Breyting 24.12 (Sverrir): EKKERT „Hvað kostuðu jólin?“
+- Fólk vill ekki horfast í augu við jólakostnaðinn og hefur ekki skannað hann hvort eð er.
+- Mánudagspóstur 28.12 → horfa FRAM: nýtt ár, „sjáðu hvert peningarnir fara“, janúar sem mælingarmánuður.
+- Á sunnudag: breyta desember-textum í send-digest (D-fyrirsögn „Hvað kostuðu jólin?…“, B „Hvað kosta jólin hjá þér?“, jólaábendingar) í nýársáherslu.
+- Engin jólakostnaðarauglýsing 28.12–3.1. Markmiðaauglýsing frá mánudegi 4.1.
+
+## Áminning (24.12): kaupa vísitala.is + visitala.is hjá ISNIC (Sverrir kaupir sjálfur) → vísa á tossalisti.is/visitala. Claude setur upp áframsendingu þegar komið.
+
+## Tossalista-vísitalan — hvenær birtanleg (24.12)
+- Vogir Hagstofu (COICOP2018, des. 2025) vistaðar: research_notes/visitala/.
+- Viðmið áður en birt opinberlega: ~200–300 heimili sem skanna í hverjum mánuði (nú ~44 á 30 dögum), ≥15–20 athuganir á hverja körfuvöru á mánuði, a.m.k. 3 mánuðir af sögu, dreifing yfir helstu keðjur.
+- Þangað til: keyra innanhúss mánaðarlega og bera saman við VNV-undirvísitölur til að sjá hvort við fylgjum þeim.
+- Mögulegur trúverðugleikafélagi síðar: verðlagseftirlit ASÍ.
+
+## Vísitölu-PILOT (24.12.2026) — aðeins stjórnandi
+- Stjórnborð → „Vísitala“. RPC admin_price_index(p_months, p_min_obs), coicop_of()/coicop_base() flokka línur í COICOP2018, tafla vnv_weights (vogir Hagstofu).
+- Aðferð: vara = canon (heiti+stærð), miðgildi einingaverðs/mánuð, hlutföll 0,5–2, Jevons innan flokks, vegið með vogum Hagstofu.
+- Fyrsta keyrsla: nóv→des +0,1% (17 vörur, 57% af vægi matar), okt→nóv +0,2% (6 vörur). 92,5% matarlína flokkaðar.
+- Afsláttarlínur útilokaðar. Næst: bera saman við mánaðarlegar undirvísitölur Hagstofu (VIS01302).

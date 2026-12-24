@@ -9,6 +9,7 @@ import {
   IconShare, IconTrash, IconExternalLink, IconChevronRight, IconArrowLeft, IconFileTypePdf,
 } from '@tabler/icons-react'
 import MailReceipts from './MailReceipts.jsx'
+import { fmtCur, fmtRate } from '../lib/currency.js'
 
 // Kvittana- og ábyrgðageymsla: allar kvittanir heimilisins, ábyrgðir sem eru í gildi,
 // skilafrestir og mynd af kvittun. Myndir eru í einkageymslu (signed URL, 10 mín).
@@ -90,6 +91,10 @@ function Detail({ p, canEdit, onBack, onChanged }) {
         <div><div className="rc-d-store">{storeLabel(p.store) || 'Kvittun'}</div><div className="rc-d-meta">{fmt(p.purchased_at)}</div></div>
         <div className="rc-d-total">{kr(p.total)}</div>
       </div>
+      {/* Aðeins ef samtalan er enn umreiknaða upphæðin (ekki breytt handvirkt eftir á) */}
+      {p.currency && p.total_orig != null && Math.abs(Number(p.total) - p.total_orig * p.fx_rate) <= 1 && (
+        <p className="rc-note">Umreiknað úr {fmtCur(p.total_orig, p.currency)} á genginu {fmtRate(p.fx_rate)}{p.fx_date ? ` (${fmt(p.fx_date)})` : ''}.</p>
+      )}
 
       <div className="rc-img-box">
         {p.receipt_path && isPdf

@@ -15,6 +15,8 @@ const matchLabel = (p) => {
 import { useBackClose } from '../lib/backstack.js'
 import { landingEvent, inAppPlatform } from '../lib/landing.js'
 import CameraCapture from './CameraCapture.jsx'
+import CurrencyAsk from './CurrencyAsk.jsx'
+import { fmtCur, fmtRate } from '../lib/currency.js'
 import { hasDocumentScanner, scanDocuments } from '../lib/native.js'
 import { IconAlertTriangle, IconArchive, IconCamera, IconGift, IconShieldCheck, IconX } from '@tabler/icons-react'
 
@@ -74,6 +76,27 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
   useBackClose(true, onClose)
   // Yfirferð: fyrst stutt samantekt (verslun, samtala, línur) með „Vista“ — ritillinn opnast með „Breyta“.
   const [edit, setEdit] = useState(false)
+  // Erlend kvittun: `ask` = spurningin um gjaldmiðil er opin ({code, fx, raw}); `conv` = búið að umreikna ({raw, …}).
+  // raw geymir upphæðirnar eins og þær standa á kvittuninni, svo hægt sé að velja aftur.
+  const [ask, setAsk] = useState(null)
+  const [conv, setConv] = useState(null)
+  const openAsk = () => { setAsk({ code: conv ? conv.code : null, fx: null, raw: conv ? conv.raw : { items, total, vat: ident.vat_total ?? null } }); landingEvent('scan_fx_open', { once: false }) }
+  const applyFx = ({ code, rate, date: fxDate }) => {
+    const raw = ask.raw, x = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? v : Math.round(Number(v) * rate))
+    const rawTotal = raw.total === '' ? Math.round(sum(raw.items) * 100) / 100 : Number(raw.total)
+    setItems(raw.items.map(it => ({ ...it, price: x(it.price) })))
+    setTotal(String(x(rawTotal)))
+    setIdent(p => ({ ...p, vat_total: raw.vat == null ? null : x(raw.vat), currency: code, total_orig: rawTotal, fx_rate: rate, fx_date: fxDate || null }))
+    setConv({ code, rate, date: fxDate, orig: rawTotal, raw }); setAsk(null); setDup(null)
+    landingEvent('scan_fx_' + code, { once: false })
+  }
+  const keepIsk = () => {
+    const raw = ask.raw
+    setItems(raw.items); setTotal(raw.total)
+    setIdent(({ currency, total_orig, fx_rate, fx_date, ...p }) => ({ ...p, vat_total: raw.vat }))
+    setConv(null); setAsk(null)
+    landingEvent('scan_fx_isk', { once: false })
+  }
   useEffect(() => { landingEvent(demo ? 'scan_open_demo' : 'scan_open') }, [])
   useEffect(() => { if (phase === 'review') landingEvent(items.length ? 'scan_read_ok' : failed === 'nolines' ? 'scan_read_nolines' : 'scan_read_fail') }, [phase])
   // Beint í myndavélina (enginn leiðbeiningaskjár á milli). Ef vafrinn leyfir það ekki stendur skjárinn eftir sem varaleið.
@@ -177,8 +200,11 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
       lastResRef.current = res; setShareState(null)
       setStore(res.store || '')
       if (res.date && /^\d{4}-\d{2}-\d{2}$/.test(res.date)) setDate(res.date)
-      setItems((res.items || []).map((x, i) => ({ id: i + '_' + Date.now(), name: x.name, qty: x.qty && x.qty !== 1 ? x.qty : 1, price: x.price ?? '', reward_product_id: x.reward_product_id || null, w: x.warranty_years || 0 }))
-      )
+      const rows = (res.items || []).map((x, i) => ({ id: i + '_' + Date.now(), name: x.name, qty: x.qty && x.qty !== 1 ? x.qty : 1, price: x.price ?? '', reward_product_id: x.reward_product_id || null, w: x.warranty_years || 0 }))
+      setItems(rows)
+      setConv(null)
+      setAsk(res.foreign && (rows.length || Number(res.total) > 0)
+        ? { code: res.currency, fx: res.fx, raw: { items: rows, total: res.total != null ? String(res.total) : '', vat: res.vat_total ?? null } } : null)
       setArchive(res.archive || null)
       setFailed(res.failed || null)
       setScanCheck(res.check || null)
@@ -189,7 +215,7 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
       // Sjálfvirk vistun: aðeins ef ekkert er að lestrinum (línur, verslun, trúverðug dagsetning, samtala stenst
       // sannprófun netþjóns), mynd fylgir ef hennar er krafist og kvittunin er ekki þegar til.
       const lines = (res.items || []).filter(x => x && (x.name || '').trim())
-      const autoOk = autoSave && !demo && !res.failed && lines.length >= 2 && res.total != null && Number(res.total) > 0
+      const autoOk = autoSave && !demo && !res.foreign && !res.failed && lines.length >= 2 && res.total != null && Number(res.total) > 0
         && (res.store || '').trim() && /^\d{4}-\d{2}-\d{2}$/.test(res.date || '') && plausibleDate(res.date)
         && res.check && res.check.ok === true && (!requireImage || res.archive)
       if (autoOk) {
@@ -213,7 +239,7 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
       }
     } catch (err) {
       lastResRef.current = null
-      setItems([]); setFailed('network')
+      setItems([]); setAsk(null); setConv(null); setFailed('network')
     }
     clearPending()
     setMulti(false); setParts([])
@@ -347,7 +373,12 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
           </div>
         )}
 
-        {phase === 'review' && (
+        {phase === 'review' && ask && (
+          <CurrencyAsk key={ask.code || 'x'} store={store} date={date} total={ask.raw.total === '' ? sum(ask.raw.items) : Number(ask.raw.total)}
+            code={ask.code} fx={ask.fx} onConfirm={applyFx} onIsk={keepIsk} />
+        )}
+
+        {phase === 'review' && !ask && (
           <>
             {demo && <img className="receipt-demo-img" src={DEMO_IMG} alt="Kvittun úr Bónus" onError={(e) => { e.currentTarget.style.display = 'none' }} />}
             {demo && <div className="receipt-demo-note"><b>Raunveruleg kvittun úr Bónus.</b> Svona las appið hana. Ýttu á <b>Vista</b> til að sjá bókhaldið. Þú getur eytt dæminu hvenær sem er.</div>}
@@ -369,6 +400,9 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
               <input className="dialog-input" type="date" value={date} onChange={e => setDate(e.target.value)} />
             </div>
             </>}
+            {conv && (
+              <div className="rc-fx-note">Umreiknað úr <b>{fmtCur(conv.orig, conv.code)}</b> á genginu {fmtRate(conv.rate)}{conv.date ? ` (${fmtDate(conv.date)})` : ''}. <button onClick={openAsk}>Breyta gjaldmiðli</button></div>
+            )}
             {dateLooksOff(date) && (
               <div className="receipt-datewarn"><IconAlertTriangle size={16} stroke={2} /> <span>Dagsetningin les sem <b>{fmtDate(date)}</b> — meira en mánuður frá í dag. Er ártalið örugglega rétt? Skönnun les ártal oft vitlaust. Leiðréttu með „Breyta“ ef þarf.</span></div>
             )}
@@ -447,6 +481,7 @@ export default function ReceiptScanner({ onSave, onClose, onCheckDuplicate, onRe
               <input value={total} onChange={e => setTotal(e.target.value)} placeholder={String(sum(items.map(i => ({ price: i.price }))))} inputMode="decimal" />
               <span>kr</span>
             </div>
+            {!conv && !demo && (items.length > 0 || total !== '') && <button className="rc-sum-edit" onClick={openAsk}>Er kvittunin í erlendum gjaldmiðli?</button>}
             </>}
             {(() => {
               const t = Number(String(total).replace(/\./g, '').replace(',', '.'))

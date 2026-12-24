@@ -1,7 +1,7 @@
 // Kvittanalestur með sjónlíkani (Gemini). Kallað úr src/lib/receipt.js → parseReceiptVision().
 // ATH: þetta fall er deployað BEINT í Supabase (ekki gegnum Netlify/git).
 // Þessi skrá er heimildin — haltu henni í samræmi við það sem er í loftinu.
-// (Samstillt við útgáfu 30 í loftinu 22.11.2026 + afsláttur á vörulínu „d“.)
+// (Samstillt við útgáfu 30 í loftinu 22.11.2026 + afsláttur á vörulínu „d“ + erlendur gjaldmiðill 24.12.2026.)
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -30,6 +30,29 @@ function genConfig(model: string, base: Record<string, unknown>, temperature?: n
 
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
+
+// --- Erlendar kvittanir: gjaldmiðill og gengi ---
+// Lönd þar sem gjaldmiðillinn er ótvíræður — notað ef kvittunin sýnir engan gjaldmiðil.
+const COUNTRY_CUR: Record<string, string> = {
+  IS: 'ISK', DK: 'DKK', FO: 'DKK', GL: 'DKK', NO: 'NOK', SE: 'SEK', GB: 'GBP', US: 'USD', CA: 'CAD', CH: 'CHF', PL: 'PLN',
+  CZ: 'CZK', HU: 'HUF', RO: 'RON', TR: 'TRY', JP: 'JPY', TH: 'THB', AU: 'AUD', NZ: 'NZD', AE: 'AED', MA: 'MAD', MX: 'MXN',
+  ...Object.fromEntries('AT BE BG HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES ME AD MC SM'.split(' ').map((c) => [c, 'EUR'])),
+}
+const r2 = (n: number) => Math.round(n * 100) / 100
+
+// Krónur fyrir eina einingu gjaldmiðils á tilteknum degi (Frankfurter, gengi seðlabanka, enginn lykill).
+async function isk(currency: string, date: string | null): Promise<{ currency: string, rate: number, date: string } | null> {
+  const today = iso(new Date())
+  const d = date && /^\d{4}-\d{2}-\d{2}$/.test(date) && date < today ? date : today
+  try {
+    const r = await fetch('https://api.frankfurter.dev/v2/rate/' + currency.toLowerCase() + '/isk?date=' + d, { signal: AbortSignal.timeout(5000) })
+    const j = r.ok ? await r.json() : null
+    const rate = Number(j && j.rate)
+    if (Number.isFinite(rate) && rate > 0) return { currency, rate, date: String(j.date || d) }
+    console.log('parse-receipt fx fail ' + currency + ' ' + d + ' status=' + r.status)
+  } catch (e) { console.log('parse-receipt fx error ' + currency + ' ' + String(e)) }
+  return null
+}
 const daysBetween = (a: Date, b: Date) => Math.round((a.getTime() - b.getTime()) / 86400000)
 
 // Ísland er UTC allt árið — engin tímabeltis-leiðrétting þörf.
@@ -72,6 +95,12 @@ Deno.serve(async (req) => {
   try {
     const t0 = Date.now()
     const reqBody = await req.json()
+    // Aðeins gengi: notandinn valdi annan gjaldmiðil en lesinn var (src/lib/currency.js).
+    if (reqBody.fx) {
+      const c = String(reqBody.fx.currency || '').toUpperCase()
+      if (!/^[A-Z]{3}$/.test(c) || c === 'ISK') return json({ error: 'bad currency' }, 400)
+      return json({ fx: await isk(c, String(reqBody.fx.date || '')) })
+    }
     const products = reqBody.products
     // Ein mynd ({image, mime}) eða löng kvittun í 2–4 hlutum ({images: [{image, mime}]}, ofan frá og niður).
     const imgs: { image: string, mime?: string }[] = Array.isArray(reqBody.images) && reqBody.images.length
@@ -103,7 +132,7 @@ Deno.serve(async (req) => {
         '- Sama vara sem er keypt tvisvar stendur í tveimur línum Á SÖMU MYND. Ef eins lína sést neðst á mynd N og efst á mynd N+1 er það skörun, ekki tvö kaup.',
         '- Skilaðu einni sameinaðri kvittun: allar vörulínur í réttri röð, haus (verslun, dagsetning, númer) og samtala/VSK þaðan sem þær sjást.',
       ] : []),
-      'Skilaðu AÐEINS gildu JSON: {"legible":true,"store":"","date":"YYYY-MM-DD","date_raw":"","time":"HH:MM","receipt_no":"","register":"","vat_total":0,"vat_table":[{"code":"","rate":0,"amount":0}],"discount_total":0,"items":[' + itemShape + '],"total":0}',
+      'Skilaðu AÐEINS gildu JSON: {"legible":true,"store":"","date":"YYYY-MM-DD","date_raw":"","time":"HH:MM","receipt_no":"","register":"","vat_total":0,"vat_table":[{"code":"","rate":0,"amount":0}],"discount_total":0,"items":[' + itemShape + '],"total":0,"country":"IS","currency":"ISK"}',
       '',
       'VERSLUN ("store"):',
       '- Skrifaðu heiti VERSLUNARINNAR eins og viðskiptavinur þekkir hana (lógó/vörumerki efst á kvittun), t.d. "Bónus", "Hagkaup", "Krónan", "Nettó", ásamt útibúi ef það sést ("Bónus Skeifan").',
@@ -130,6 +159,14 @@ Deno.serve(async (req) => {
       '- Í dag er ' + todayStr + '. Kvittun getur ALDREI verið dagsett í framtíðinni og er nær alltaf innan fárra vikna frá í dag.',
       '- Ef þú ert óviss eða dagsetning sést ekki: skilaðu "date": null.',
       '- Settu ALLTAF nákvæmlega þann textastreng sem þú last af kvittuninni í "date_raw" (t.d. "05.07.2026 14:32").',
+      '',
+      'GJALDMIÐILL OG ERLENDAR KVITTANIR:',
+      '- Flestar kvittanir eru íslenskar og í krónum: "country":"IS", "currency":"ISK". Notandinn getur samt hafa skannað kvittun úr verslun eða veitingastað erlendis.',
+      '- "country": landið þar sem verslunin er, tveggja stafa ISO-kóði, út frá heimilisfangi, tungumáli, símanúmeri eða VSK-númeri. null ef ekkert bendir til lands.',
+      '- "currency": gjaldmiðill VÖRUVERÐANNA og samtölunnar, þriggja stafa ISO-kóði (EUR, DKK, SEK, NOK, GBP, USD, PLN …). "kr" á danskri, sænskri eða norskri kvittun er DKK, SEK eða NOK, ekki ISK. Sjáist enginn gjaldmiðill: gjaldmiðill landsins.',
+      '- Íslensk verslun sem sýnir líka upphæð í öðrum gjaldmiðli (t.d. fríhöfn): "ISK" ef vöruverðin eru í krónum.',
+      '- Á ERLENDRI kvittun: haltu aukastöfum í ÖLLUM upphæðum ("5,50" → 5.5, "87,00" → 87) og umreiknaðu EKKERT. Skrifaðu vöruheiti á máli kvittunarinnar.',
+      '- Dagsetning á erlendri kvittun fylgir venju landsins: ÁÁÁÁ-MM-DD er ár fyrst, og á bandarískri kvittun er mánuðurinn fyrstur.',
       '',
       'VÖRUR:',
       '- LESTU HVERJA VÖRULÍNU SEM EINA HEILD, frá vinstri til hægri: nafn → verð → VSK-kóði. Lestu ALDREI nafnadálkinn og verðdálkinn sitt í hvoru lagi og paraðu þá svo saman — þá dettur lína út og verðin hliðrast.',
@@ -223,14 +260,26 @@ Deno.serve(async (req) => {
     function post(parsed: Record<string, any>) {
       parsed.model_date = parsed.date
       parsed.date = fixDate(parsed.date, today)
+      // Erlend kvittun? Gjaldmiðill af kvittun, annars gjaldmiðill landsins, annars aukastafir í lágri samtölu.
+      const country = /^[A-Z]{2}$/.test(String(parsed.country || '').toUpperCase()) ? String(parsed.country).toUpperCase() : null
+      let cur = /^[A-Z]{3}$/.test(String(parsed.currency || '').toUpperCase()) ? String(parsed.currency).toUpperCase() : null
+      if (country && country !== 'IS' && (!cur || cur === 'ISK')) cur = COUNTRY_CUR[country] || null
+      const t0n = Number(parsed.total)
+      parsed.country = country
+      parsed.foreign = cur ? cur !== 'ISK' : (!!country && country !== 'IS') || (t0n > 0 && t0n < 1000 && !Number.isInteger(t0n))
+      parsed.currency = cur || (parsed.foreign ? null : 'ISK')
+      const R = parsed.foreign ? r2 : Math.round // krónur eru heiltölur, erlendar upphæðir halda aurum
       parsed.vat_table = (Array.isArray(parsed.vat_table) ? parsed.vat_table : [])
-        .map((t: any) => ({ code: vatCode(t?.code), rate: Number(t?.rate) || null, amount: Math.round(Number(t?.amount)) || 0 }))
+        .map((t: any) => ({ code: vatCode(t?.code), rate: Number(t?.rate) || null, amount: R(Number(t?.amount)) || 0 }))
         .filter((t: any) => t.code && t.amount > 0)
       // Aðeins bókstafir sem standa í VSK-töflunni teljast VSK-kóðar (annars skemmist t.d. „Vítamín C“)
       const codes = new Set<string>((parsed.vat_table as any[]).map((t) => t.code))
       if (Array.isArray(parsed.items)) {
         const QTY = /^\s*(\d+(?:[.,]\d+)?)\s*(?:stk|st|kg|x|×)?\s*(?:[@x×]|á)\s*([\d.,]+)\s*(?:kr)?\s*$/i
-        const isNum = (t: string) => Number(t.replace(/\./g, '').replace(',', '.'))
+        // Erlendis er punktur oft aukastafamerki („2 x 1.50“); á íslenskri kvittun er hann þúsundamerki.
+        const isNum = (t: string) => parsed.foreign && !/[.,]\d{3}$/.test(t)
+          ? Number(t.replace(/[.,](?=.*[.,])/g, '').replace(',', '.'))
+          : Number(t.replace(/\./g, '').replace(',', '.'))
         const merged: any[] = []
         for (const raw of parsed.items as any[]) {
           const it = { ...(raw || {}) }
@@ -238,9 +287,9 @@ Deno.serve(async (req) => {
           const m = name.match(QTY)
           if (m && merged.length) {
             const prev = merged[merged.length - 1]
-            const q = isNum(m[1]) || 1, unit = isNum(m[2])
+            const q = (parsed.foreign ? Number(m[1].replace(',', '.')) : isNum(m[1])) || 1, unit = isNum(m[2])
             prev.qty = q
-            if (unit > 0) prev.price = Math.round(q * unit)
+            if (unit > 0) prev.price = R(q * unit)
             if (!vatCode(prev.vat) && vatCode(it.vat)) prev.vat = it.vat
             continue
           }
@@ -270,7 +319,7 @@ Deno.serve(async (req) => {
         if (vc) out.vat = vc
         if (id) out.reward_product_id = id
         // Afsláttur sem á við þessa línu (jákvæð tala, aldrei meiri en línuverðið). Appið dregur hann frá vörunni.
-        const dv = Math.round(Number(d)); const pv = Number(rest.price)
+        const dv = R(Number(d)); const pv = Number(rest.price)
         if (Number.isFinite(dv) && dv > 0 && Number.isFinite(pv) && dv <= pv) out.discount = dv
         return out
       })
@@ -285,8 +334,8 @@ Deno.serve(async (req) => {
         const dg = String(parsed.receipt_no).replace(/\D/g, '')
         parsed.receipt_no = dg.length >= 4 ? dg.slice(-8) : parsed.receipt_no
       }
-      parsed.vat_total = Number.isFinite(Number(parsed.vat_total)) && Number(parsed.vat_total) > 0 ? Math.round(Number(parsed.vat_total)) : null
-      parsed.discount_total = Number.isFinite(Number(parsed.discount_total)) && Number(parsed.discount_total) > 0 ? Math.round(Number(parsed.discount_total)) : 0
+      parsed.vat_total = Number.isFinite(Number(parsed.vat_total)) && Number(parsed.vat_total) > 0 ? R(Number(parsed.vat_total)) : null
+      parsed.discount_total = Number.isFinite(Number(parsed.discount_total)) && Number(parsed.discount_total) > 0 ? R(Number(parsed.discount_total)) : 0
       return { matched, warranty }
     }
 
@@ -298,8 +347,9 @@ Deno.serve(async (req) => {
       const tagged = items.filter((i) => i.vat).length
       if (tagged < items.length * 0.8) return null // of fáar línur merktar til að bera saman
       const sums: Record<string, number> = {}
+      const R = p.foreign ? r2 : Math.round
       for (const i of items) if (i.vat) sums[i.vat] = (sums[i.vat] || 0) + (Number(i.price) || 0)
-      return tab.map((t) => ({ code: t.code, read: Math.round(sums[t.code] || 0), table: t.amount, diff: Math.round((sums[t.code] || 0) - t.amount) }))
+      return tab.map((t) => ({ code: t.code, read: R(sums[t.code] || 0), table: t.amount, diff: R((sums[t.code] || 0) - t.amount) }))
     }
 
     // --- Sannprófun: línur − afsláttur ≈ samtala, og VSK trúverðugur (matvara 11%, annað 24%) ---
@@ -308,15 +358,16 @@ Deno.serve(async (req) => {
       const sum = items.reduce((s, i) => s + (Number(i.price) || 0), 0) - (Number(p.discount_total) || 0)
       const total = Number(p.total)
       const hasTotal = Number.isFinite(total) && total > 0
-      const diff = hasTotal ? Math.round(sum - total) : null
+      const R = p.foreign ? r2 : Math.round
+      const diff = hasTotal ? R(sum - total) : null
       // Kassakvittun summast upp á krónu: 0,2% vikmörk (lágmark 5 kr fyrir aurajöfnun/námundun vigtaðra vara).
-      const tol = hasTotal ? Math.max(5, total * 0.002) : 0
+      const tol = !hasTotal ? 0 : p.foreign ? Math.max(0.05, total * 0.005) : Math.max(5, total * 0.002)
       const vat = Number(p.vat_total)
       const vatRatio = hasTotal && Number.isFinite(vat) && vat > 0 ? vat / total : null
-      const vatOk = vatRatio == null || (vatRatio >= 0.05 && vatRatio <= 0.25)
+      const vatOk = vatRatio == null || (vatRatio >= 0.05 && vatRatio <= (p.foreign ? 0.3 : 0.25))
       const sumOk = hasTotal && Math.abs(diff as number) <= tol
       return {
-        sum: Math.round(sum), total: hasTotal ? total : null, diff, vat_ratio: vatRatio == null ? null : Math.round(vatRatio * 1000) / 1000,
+        sum: R(sum), total: hasTotal ? total : null, diff, vat_ratio: vatRatio == null ? null : Math.round(vatRatio * 1000) / 1000,
         vat_ok: vatOk, sum_ok: sumOk, legible: p.legible !== false, lines: items.length,
         by_vat: byVat(p),
         // Summan ræður: stemmi línurnar við samtöluna er lesturinn traustur, jafnvel þótt VSK sé mislesinn
@@ -347,7 +398,7 @@ Deno.serve(async (req) => {
         hints.push('- Línurnar eru ' + chk.diff + ' kr of HÁAR. Líklegast er lína tvítalin, afsláttur gleymdist eða magnlína var lesin sem sér vara.')
       }
       for (const b of chk.by_vat || []) {
-        if (Math.abs(b.diff) > 30) hints.push('- VSK-flokkur ' + b.code + ': línur merktar ' + b.code + ' summast í ' + b.read + ' kr en VSK-taflan segir ' + b.table + ' kr (munur ' + b.diff + ' kr, afslættir geta skýrt nokkrar krónur). Villan er í ÞESSUM flokki.')
+        if (Math.abs(b.diff) > (parsed.foreign ? 0.5 : 30)) hints.push('- VSK-flokkur ' + b.code + ': línur merktar ' + b.code + ' summast í ' + b.read + ' kr en VSK-taflan segir ' + b.table + ' kr (munur ' + b.diff + ' kr, afslættir geta skýrt nokkrar krónur). Villan er í ÞESSUM flokki.')
       }
       const fb = [
         prompt, '',
@@ -379,9 +430,13 @@ Deno.serve(async (req) => {
     parsed.check = chk
     parsed.verified = chk.ok
 
+    // Erlend kvittun: gengi kaupdags fylgir svarinu. Appið spyr notandann áður en umreiknað er og vistað.
+    const fx = parsed.foreign && parsed.currency && chk.total ? await isk(parsed.currency, parsed.date) : null
+    parsed.fx = fx
+
     if (unreadable) {
       console.log('parse-receipt unreadable model=' + model + ' imgs=' + imgs.length + ' ms=' + (Date.now() - t0) + ' retried=' + retried + ' check=' + JSON.stringify(chk))
-      return json({ unreadable: true, items: [], store: parsed.store || '', date: parsed.date || null, total: chk.total, check: chk })
+      return json({ unreadable: true, items: [], store: parsed.store || '', date: parsed.date || null, total: chk.total, check: chk, foreign: parsed.foreign, currency: parsed.currency, fx })
     }
 
     // 4. Geyma það sem gervigreindin LAS (receipt_scans). Stig reiknast aðeins af þessu, og
@@ -395,8 +450,10 @@ Deno.serve(async (req) => {
         if (u && u.id) {
           const row = {
             user_id: u.id, store: parsed.store || null, purchased_at: parsed.date || null,
-            receipt_no: parsed.receipt_no || null, receipt_no_raw: parsed.receipt_no_raw || null, vat_total: parsed.vat_total ?? null,
-            total: chk.total, verified: chk.ok, check: { ...chk, model, retried },
+            receipt_no: parsed.receipt_no || null, receipt_no_raw: parsed.receipt_no_raw || null,
+            // award_purchase afritar vat_total á kaupin (í krónum): erlendur VSK má því ekki fara hingað.
+            vat_total: parsed.foreign ? null : parsed.vat_total ?? null,
+            total: chk.total, verified: chk.ok, check: { ...chk, model, retried, ...(parsed.foreign ? { foreign: true, currency: parsed.currency, fx } : {}) },
             items: (parsed.items as any[]).map((i) => ({
               name: String(i.name || '').slice(0, 120), qty: Number(i.qty) > 0 ? Number(i.qty) : 1,
               price: Number.isFinite(Number(i.price)) ? Number(i.price) : null, reward_product_id: i.reward_product_id || null,
@@ -421,6 +478,7 @@ Deno.serve(async (req) => {
       ' diff=' + chk.diff + ' vat_ratio=' + chk.vat_ratio + ' by_vat=' + JSON.stringify(chk.by_vat) + ' legible=' + chk.legible +
       ' scan=' + (parsed.scan_id ? 'saved' : 'none') + ' prods=' + prods.length + ' matched=' + stats.matched + ' warranty=' + stats.warranty + ' qtylines=' + qtyLines +
       ' disc_total=' + parsed.discount_total + ' disc_lines=' + discLines +
+      (parsed.foreign ? ' foreign=' + parsed.currency + '/' + parsed.country + ' fx=' + (fx ? fx.rate : 'none') : '') +
       ' no=' + JSON.stringify(parsed.receipt_no) + ' vat=' + JSON.stringify(parsed.vat_total) + ' date_raw=' + JSON.stringify(parsed.date_raw) + ' model_date=' + JSON.stringify(parsed.model_date) + ' final=' + JSON.stringify(parsed.date))
     return json(parsed)
   } catch (e) {
