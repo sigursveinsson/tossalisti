@@ -1318,3 +1318,29 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Skref 1 (einfalt): innlestur á CSV/Excel úr netbanka → AI flokkar → parað við kvittanir svo ekkert tvíteljist (kortafærsla + kvittun = ein færsla).
 - Skref 2 (síðar): bein tenging (PSD2/opið bankakerfi) í gegnum leyfisskyldan milliaðila — kanna leyfi, kostnað og hvaða aðilar ná til íslenskra banka. Meniga (íslenskt) er bæði samkeppni og mögulegur samstarfsaðili.
 - Ekki byrjað. Eftir janúar-samstarfsplan.
+
+## Stefna Gríptu (24.12.2026, Sverrir)
+„Umbun fyrir innkaupin – hvar sem þú verslar.“ Engin klúbbkort, ekkert árgjald, enginn ákveðinn banki eða kreditkort, engin skylda að versla hjá sömu keðju. Matvara, bensín eða kaffi — bara skanna kvittunina.
+- Nota sem framtíðarsýn í kynningum fyrir vörumerki og fjárfesta („þetta er það sem við erum að byggja“).
+- EKKI sem loforð í neytendaauglýsingum fyrr en raunveruleg tilboð frá samstarfsaðilum eru í boði fyrir alla notendur.
+- Ekki segja „fyrsta íslenska“ nema það sé staðfest.
+
+## Á listanum fyrir janúar (24.12.2026): Tilboðsflipi
+- Flipi „Tilboð“ með tilboðum verslana: eftir verslun, mynd, verð, fyrra verð, afsláttur, gildistími, „Á listann“, sía/leit.
+- Byrja á Nettó + JYSK, fyrst aðeins á aðgangi Sverris. Söfnun á netþjóni á nóttunni.
+- Bónus: kanna. Krónan: AÐEINS með leyfi. Hagkaup: aðeins ef þau senda tilboðin.
+- Færri frekar en röng tilboð; viðvörun til stjórnanda ef lestur bilar. Kurteisisbeiðni til verslana samhliða.
+- Næsta skref síðar: láta vita þegar vara á listanum er á tilboði.
+
+## Eftir jól: póstur á alla mánudaginn 28.12 (ákveðið 24.12)
+- Sunnudagspóstur 27.12 FELLDUR NIÐUR: app_settings.digest_enabled = false (cron keyrir en sleppir). Muna að kveikja aftur eftir mánudagssendingu svo 3.1 fari út.
+- Ný útgáfa D í send-digest (v3, deployað 24.12): notendur með aðeins EINA kvittun → „Bókhaldið þitt er byrjað – skannaðu næstu kvittun“.
+- Prufukeyrsla (dry) 24.12: 113 viðtakendur — A 20 (kvittanir í des.), D 14 (ein kvittun), B 12 (skannað áður, ekki í des.), C 67 (aldrei skannað).
+- Sunnudagur 27.12: fara yfir texta með „Hvað kostuðu jólin?“ áherslu (þátíð eftir jól), prufusending á Sverri, samþykki.
+- Mánudagur 28.12 kl. 11: senda á alla eftir samþykki Sverris, kveikja svo aftur á digest_enabled.
+
+## Tossalista-vísitalan (hugmynd 24.12, Sverri líst vel á)
+- Verð á sömu körfu milli mánaða, úr raunverulegum kvittunum (ekki auglýstum verðum). Saga fyrir fjölmiðla.
+- Fyrsta athugun (des. 2026): brauð 106 línur/23 notendur, ostur 66/19, kók/pepsi 63/18, nýmjólk 45/15, skyr 42/12, bananar 37/10, smjör 31/19, kaffi 22/7, egg aðeins 4.
+- Aðferð: nákvæm vara+stærð, miðgildi einingaverðs, lágmark ≥5 notendur á vöru. Allar búðir saman, ALDREI eftir keðjum (Krónu/Festi-loforð). Fyrsta mæling des→jan, birt seint í jan./byrjun feb.
+- Verkefni #101.

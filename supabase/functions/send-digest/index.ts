@@ -1,5 +1,5 @@
 // Vikulegt yfirlit í tölvupósti — sunnudaga kl. 11 (cron). Þjónustupóstur um eigin tölur notanda, ENGIN tilboð.
-// Útgáfur: A (kvittanir í mánuðinum) · B (hefur skannað áður, ekkert í mánuðinum) · C (aldrei skannað).
+// Útgáfur: D (aðeins ein kvittun frá upphafi — hvatning í næstu) · A (kvittanir í mánuðinum) · B (hefur skannað áður, ekkert í mánuðinum) · C (aldrei skannað).
 // POST + x-cron-key: {} → senda viku (aðeins ef app_settings.digest_enabled = true)
 //                    {"test_email":"x@y"} → prufusending á eitt netfang (óháð digest_enabled, ekki skráð)
 //                    {"dry":true} → telja viðtakendur og útgáfur, senda ekkert
@@ -46,6 +46,17 @@ function shell(inner: string, unsub: string, campaign: string, btn: string) {
 
 function build(st: any, unsub: string) {
   const now = new Date(), mon = MONTHS[now.getUTCMonth()], Mon = mon[0].toUpperCase() + mon.slice(1), dec = now.getUTCMonth() === 11
+  // D (24.12.2026): aðeins EIN kvittun frá upphafi. Gögnin: 47 af 68 sem skönnuðu einu sinni eru öll óvirk, en 2/3 þeirra
+  // sem skanna á 5+ dögum halda áfram. Markmið: fá aðra og þriðju kvittunina.
+  if (Number(st.ever) === 1) {
+    const amt = st.month_count > 0 && st.month_total > 0 ? ` (${kr(st.month_total)})` : ''
+    const inner = `<p style="margin:0 0 10px">Hæ,</p>
+<p style="margin:0 0 12px">Heimilisbókhaldið þitt er byrjað: fyrsta kvittunin${amt} er komin inn og flokkuð.</p>
+<p style="margin:0 0 12px">Ein kvittun segir þó lítið. Eftir 3–4 kvittanir sérðu hvert peningarnir fara: hvað fer í mat, hvað í heimilið og í hvaða búð þú verslar mest.</p>
+${dec ? `<p style="margin:0 0 12px">Ertu með jólakvittanir í vasanum eða veskinu? Taktu mynd af þeim og sjáðu hvað jólin kostuðu í raun.</p>` : ''}
+<p style="margin:0 0 4px"><b>Ábending:</b> kvittanir sem koma í tölvupósti geturðu áframsent á kvittananetfangið þitt í appinu.</p>`
+    return { variant: 'D', subject: dec ? 'Hvað kostuðu jólin? Skannaðu næstu kvittun' : 'Bókhaldið þitt er byrjað – skannaðu næstu kvittun', html: shell(inner, unsub, 'vikuyfirlit-d', 'Skanna næstu kvittun') }
+  }
   if (st.month_count > 0) {
     const cats = (st.cats || []) as { c: string, kr: number }[]
     const max = Math.max(1, ...cats.map((c) => c.kr))
@@ -127,7 +138,7 @@ Deno.serve(async (req) => {
     const sr = await fetch(SB + '/rest/v1/notification_settings?user_id=eq.' + u.id + '&select=unsub_token', { headers: H })
     const unsub = (sr.ok ? (await sr.json())?.[0]?.unsub_token : null) || '00000000-0000-0000-0000-000000000000'
     const out: any[] = []
-    const variants = body.all_variants ? [{ month_count: 0, ever: 1 }, { month_count: 0, ever: 0 }] : []
+    const variants = body.all_variants ? [{ month_count: 0, ever: 2 }, { month_count: 0, ever: 0 }, { month_count: 1, month_total: 8450, ever: 1 }] : []
     const st = await rpc('digest_stats', { p_user: u.id })
     for (const s of [st, ...variants]) { const m = build(s, unsub); out.push({ v: m.variant, id: await send(u.email, { subject: '[PRUFA] ' + m.subject, html: m.html }, unsub) }) }
     return json({ ok: true, test: out })

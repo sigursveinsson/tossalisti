@@ -2725,3 +2725,29 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 .why-free summary{cursor:pointer;text-decoration:underline;list-style:none;}
 .why-free summary::-webkit-details-marker{display:none;}
 .why-free p{margin:8px 0 0;text-align:left;line-height:1.5;}
+
+/* Stjórnborð → Vikur (24.12.2026) */
+.aw-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:6px 0 14px;}
+.aw-tile{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;}
+.aw-tile b{font-size:24px;color:var(--navy);}
+.aw-tile small{font-size:12.5px;color:var(--muted);}
+.aw-tile i{font-style:normal;font-weight:700;color:#14a37a;margin-left:4px;}
+.aw-range{display:flex;gap:6px;margin:0 0 12px;}
+.aw-range button{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--navy);}
+.aw-range button.on{background:var(--navy);color:#fff;border-color:var(--navy);}
+.aw-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:14px;}
+.aw-chart{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:12px;}
+.aw-chart-h{font-weight:700;font-size:14px;color:var(--navy);margin-bottom:8px;}
+.aw-bars{display:flex;align-items:flex-end;gap:4px;height:140px;}
+.aw-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;}
+.aw-bar{width:100%;border-radius:4px 4px 0 0;min-height:2px;}
+.aw-bar.cur{opacity:.55;}
+.aw-bar-n{font-size:10.5px;color:var(--navy);font-weight:700;margin-bottom:2px;}
+.aw-bar-l{font-size:9.5px;color:var(--muted);margin-top:3px;white-space:nowrap;}
+.aw-table-wrap{overflow-x:auto;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);}
+.aw-table{border-collapse:collapse;width:100%;font-size:13px;}
+.aw-table th,.aw-table td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);}
+.aw-table th:first-child,.aw-table td:first-child{text-align:left;}
+.aw-table th{font-size:12px;color:var(--muted);font-weight:600;}
+.aw-table tr.cur td{color:var(--muted);}
+.aw-note{font-size:12px;margin-top:10px;}

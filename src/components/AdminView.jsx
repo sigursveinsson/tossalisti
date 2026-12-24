@@ -4,6 +4,7 @@ import { store } from '../lib/store.js'
 import { useBackClose } from '../lib/backstack.js'
 import RewardsAdmin from './RewardsAdmin.jsx'
 import AdminLive from './AdminLive.jsx'
+import AdminWeekly from './AdminWeekly.jsx'
 import AdminFeatures from './AdminFeatures.jsx'
 import ScanReview from './ScanReview.jsx'
 import BrandDashboard from './BrandDashboard.jsx'
@@ -114,6 +115,7 @@ export default function AdminView({ onClose, adsEnabled, onToggleAds, bannerEnab
 
         <div className="adm-tabs">
           <button className={tab === 'live' ? 'on' : ''} onClick={() => setTab('live')}>Í beinni</button>
+          <button className={tab === 'weeks' ? 'on' : ''} onClick={() => setTab('weeks')}>Vikur</button>
           <button className={tab === 'feat' ? 'on' : ''} onClick={() => setTab('feat')}>Virkni</button>
           <button className={tab === 'stats' ? 'on' : ''} onClick={() => setTab('stats')}>Tölfræði</button>
           <button className={tab === 'review' ? 'on' : ''} onClick={() => setTab('review')}>Yfirferð</button>
@@ -121,6 +123,7 @@ export default function AdminView({ onClose, adsEnabled, onToggleAds, bannerEnab
         </div>
 
         {tab === 'live' && <AdminLive />}
+        {tab === 'weeks' && <AdminWeekly />}
         {tab === 'feat' && <AdminFeatures />}
         {tab === 'review' && <ScanReview />}
 
