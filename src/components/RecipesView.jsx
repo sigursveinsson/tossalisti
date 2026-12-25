@@ -19,13 +19,13 @@ function StarRow({ value, count }) {
   )
 }
 
-export default function RecipesView({ onAddRecipe, authorName, kronan = false, shoppingLists = [], defaultListId, onAddKronan }) {
-  const [src, setSrc] = useState(kronan ? 'kronan' : 'tossa') // Krónuuppskriftir (prufa, stjórnandi) | eigin uppskriftir
+export default function RecipesView({ initialCat = null, onAddRecipe, authorName, kronan = false, shoppingLists = [], defaultListId, onAddKronan }) {
+  const [src, setSrc] = useState(kronan && !initialCat ? 'kronan' : 'tossa') // Krónuuppskriftir (prufa, stjórnandi) | eigin uppskriftir
   const [open, setOpen] = useState(null)
   const [creating, setCreating] = useState(false)
   const [servings, setServings] = useState(4)
   const [q, setQ] = useState('')
-  const [cat, setCat] = useState(null)
+  const [cat, setCat] = useState(initialCat)
   const [custom, setCustom] = useState([])
   const [confirmDel, setConfirmDel] = useState(null)
   const [stats, setStats] = useState({ uses: {}, popular: {}, avg: {}, mine: {} })

@@ -5,7 +5,7 @@ import { landingEvent } from '../lib/landing.js'
 import RestockCard from './RestockCard.jsx'
 import { receiptAlerts } from './ReceiptsView.jsx'
 import { walletAlerts } from './WalletView.jsx'
-import { IconShoppingBag, IconArrowBackUp, IconCalendar, IconChecklist, IconChevronRight, IconDeviceMobile, IconGift, IconReceipt, IconShieldCheck, IconShoppingCart, IconUsers, IconWallet, IconMicrophone, IconPlus, IconChartBar, IconBell, IconTrendingDown, IconMailForward } from '@tabler/icons-react'
+import { IconShoppingBag, IconArrowBackUp, IconCalendar, IconChecklist, IconChevronRight, IconDeviceMobile, IconGift, IconReceipt, IconShieldCheck, IconShoppingCart, IconUsers, IconWallet, IconMicrophone, IconPlus, IconChartBar, IconBell, IconTrendingDown, IconMailForward, IconChefHat, IconPigMoney } from '@tabler/icons-react'
 
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 const todayKey = () => DAY_KEYS[(new Date().getDay() + 6) % 7]
@@ -44,7 +44,7 @@ function feedText(g) {
   return `kláraði „${g.item || 'verk'}“${g.n > 1 ? ` (${g.n}×)` : ''}`
 }
 
-export default function HomeView({ name, summary, lists = [], purchases = [], onOpenList, onOpenSpending, canInstall, onInstall, onOpenReminders, adsEnabled, bannerEnabled, hasSharedList = true, onInvite, cashback = 0, onOpenRewards, onOpenGriptu, onOpenRestock, rewardsEnabled = false, inPilot = true, onScanReceipt, onOpenReceipts, onCreateList, onDemoReceipt, wallet = [], onOpenWallet, staples = null, onOpenMyList, onAddStaples, onNewList, onVoice, voiceListName = '', inboxUnread = 0, inboxLatest = '', onOpenInbox, onWish, hasWish = false, onWatch, watchCount = 0, onHousehold, household = null, mailCard = false, tkDemo = null, onOpenTk, onGriptuQuick }) {
+export default function HomeView({ name, summary, lists = [], purchases = [], onOpenList, onOpenSpending, canInstall, onInstall, onOpenReminders, adsEnabled, bannerEnabled, hasSharedList = true, onInvite, cashback = 0, onOpenRewards, onOpenGriptu, onOpenRestock, rewardsEnabled = false, inPilot = true, onScanReceipt, onOpenReceipts, onCreateList, onDemoReceipt, wallet = [], onOpenWallet, staples = null, onOpenMyList, onAddStaples, onNewList, onVoice, voiceListName = '', inboxUnread = 0, inboxLatest = '', onOpenInbox, onWish, hasWish = false, onWatch, watchCount = 0, onHousehold, household = null, mailCard = false, tkDemo = null, onOpenTk, onGriptuQuick, onOpenRecipes }) {
   const [mailSeen, setMailSeen] = React.useState(() => { try { return !!localStorage.getItem('tossa.mailCardSeen') } catch { return false } })
   // 6.12.2026 — ábendingaspjald: eitt í einu, aðeins um eiginleika sem notandinn hefur ekki prófað. Lokað spjald
   // kemur ekki aftur og nýtt birtist í fyrsta lagi daginn eftir. Mælt: tip_show_<k>, tip_click_<k>, tip_close_<k>.
@@ -132,10 +132,10 @@ export default function HomeView({ name, summary, lists = [], purchases = [], on
           ? <button onClick={() => onCreateList()}><span className="hq-ic"><IconShoppingCart size={24} stroke={1.75} /></span><b>Búa til lista</b></button>
           : onNewList && <button onClick={() => onNewList()}><span className="hq-ic"><IconPlus size={24} stroke={1.75} /></span><b>Nýr listi</b></button>}
         <button onClick={() => onOpenSpending && onOpenSpending()}><span className="hq-ic"><IconChartBar size={24} stroke={1.75} /></span><b>Bókhaldið</b><small>{kr(monthSpend)} í {MONTHS[new Date().getMonth()].slice(0, 3)}.</small></button>
+        {onOpenRecipes && <button onClick={() => onOpenRecipes(null)}><span className="hq-ic"><IconChefHat size={24} stroke={1.75} /></span><b>Uppskriftir</b><small>Hráefnin beint á listann</small></button>}
+        {onOpenRecipes && <button className="hq-cheap" onClick={() => onOpenRecipes('Ódýrt')}><span className="hq-ic"><IconPigMoney size={24} stroke={1.75} /></span><b>Ódýrar uppskriftir</b><small>Flestar undir 2.500 kr.</small></button>}
         {/* Nýjung 2.12.2026: kvittanir í tölvupósti. Hverfur eftir að notandinn hefur opnað hana einu sinni. */}
         {mailCard && !mailSeen && onOpenReceipts && <button className="hq-wide hq-new" onClick={() => { try { localStorage.setItem('tossa.mailCardSeen', '1') } catch {} setMailSeen(true); onOpenReceipts() }}><span className="hq-ic"><IconMailForward size={24} stroke={1.75} /></span><span><b>Nýtt: kvittanir í tölvupósti</b><small>Núna tökum við á móti rafrænum kvittunum. Ýttu hér til að sjá þitt eigið kvittananetfang og stillingarnar.</small></span></button>}
-        {onWatch && <button className="hq-wide" onClick={() => onWatch()}><span className="hq-ic"><IconTrendingDown size={24} stroke={1.75} /></span><span><b>Kaupa seinna</b><small>{watchCount > 0 ? watchCount + (watchCount === 1 ? ' vara á Verðvakt. ' : ' vörur á Verðvakt. ') : ''}Vistaðu vörur úr vefverslunum á einn stað. Verðvaktin lætur þig vita ef verðið lækkar.</small></span></button>}
-        {onWish && <button className="hq-wide" onClick={() => onWish()}><span className="hq-ic"><IconGift size={24} stroke={1.75} /></span><span><b>{hasWish ? 'Óskalistinn minn' : 'Búa til óskalista'}</b><small>Límdu slóð á vöru, deildu listanum og enginn gefur það sama.</small></span></button>}
       </div>
       {/* Gríptu á heimaskjá — sýniprufa (aðeins stjórnandi), fundur með Te & Kaffi 16.12.2026: tilboð í gangi + staða */}
       {onOpenTk && tkDemo != null && (
@@ -174,6 +174,13 @@ export default function HomeView({ name, summary, lists = [], purchases = [], on
               <Go />
             </button>
           ))}
+        </div>
+      )}
+
+      {(onWatch || onWish) && (
+        <div className="home-quick home-quick-more">
+        {onWatch && <button className="hq-wide" onClick={() => onWatch()}><span className="hq-ic"><IconTrendingDown size={24} stroke={1.75} /></span><span><b>Kaupa seinna</b><small>{watchCount > 0 ? watchCount + (watchCount === 1 ? ' vara á Verðvakt. ' : ' vörur á Verðvakt. ') : ''}Vistaðu vörur úr vefverslunum á einn stað. Verðvaktin lætur þig vita ef verðið lækkar.</small></span></button>}
+        {onWish && <button className="hq-wide" onClick={() => onWish()}><span className="hq-ic"><IconGift size={24} stroke={1.75} /></span><span><b>{hasWish ? 'Óskalistinn minn' : 'Búa til óskalista'}</b><small>Límdu slóð á vöru, deildu listanum og enginn gefur það sama.</small></span></button>}
         </div>
       )}
 
