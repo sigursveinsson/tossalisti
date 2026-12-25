@@ -1378,3 +1378,24 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Aðferð: vara = canon (heiti+stærð), miðgildi einingaverðs/mánuð, hlutföll 0,5–2, Jevons innan flokks, vegið með vogum Hagstofu.
 - Fyrsta keyrsla: nóv→des +0,1% (17 vörur, 57% af vægi matar), okt→nóv +0,2% (6 vörur). 92,5% matarlína flokkaðar.
 - Afsláttarlínur útilokaðar. Næst: bera saman við mánaðarlegar undirvísitölur Hagstofu (VIS01302).
+
+## JANÚAR 2027 — yfirlit yfir það sem á að skoða (sett saman 24.12)
+- [ ] Sun 27.12: undirbúa nýárspóst (ekkert „hvað kostuðu jólin“), prufusending; mán 28.12 kl 11 senda + kveikja aftur á digest_enabled.
+- [ ] Mán 28.12: kaupa vísitala.is + visitala.is (Sverrir) → áframsending á tossalisti.is/visitala.
+- [ ] Mán 4.1: markmiðaauglýsing („Settirðu þér fjárhagsleg markmið fyrir 2027?“) — myndbönd A/B, 6/15 sek, 9:16 + 16:9.
+- [ ] #102 Janúar = mælingarmánuður („Skráðu allt í janúar“) → upphæðarmarkmið í febrúar.
+- [ ] #100 Tilboðsflipi (Nettó + JYSK, aðeins stjórnandi fyrst).
+- [ ] #101 Tossalista-vísitalan — pilot í stjórnborði; bera saman við undirvísitölur Hagstofu (VIS01302).
+- [ ] #103 Styrkir: Nýsköpunarsjóður (frestir eftir áramót), skattfrádráttur R&Þ, ráðuneytisstyrkir (sjá research_notes/styrkir-2027.md). Byrja tímaskráningu þróunar 1.1.
+- [ ] Samstarf: ÓJ&K tilboð fyrir 8.1; T&K 10 bollakóðar (prufuhópur 5+5); vikuleg heimsókn (Artasan, Pizzan, Innnes, BYKO/Penninn).
+- [ ] Áminning eftir fyrstu kvittun (skráð í vikupósti, útgáfa D komin).
+- [ ] Bankainnlestur (CSV) — eftir samstarfsplanið.
+
+- 24.12 lagfæring: „statement timeout“ í Vísitölu-flipa. Flokkun (regex) tók ~6 sek → nú geymd í purchase_items.coicop (trigger við insert/update). Vísitalan reiknast nú á ~0,05 sek. Ef flokkunarreglum er breytt: keyra `update purchase_items set coicop = coicop_of(lower(coalesce(nullif(canon,''), name)), category);`
+
+## Ódýrar uppskriftir (25.12.2026) — tilbúið til deploy
+- src/data/cheapRecipes.js: 33 nýjar + 18 eldri merktar „Ódýrt“ (51), verðmat → verðbil („ca. 1.000–1.500 kr. fyrir 4“, áætlað).
+- App: flokkurinn „Ódýrt“ fremst í uppskriftum, raðað eftir verði; verðbil á spjaldi og í uppskrift.
+- Vefur: 33 nýjar síður public/uppskriftir/<id>/ (Recipe schema), samantekt /odyrar-uppskriftir.html (raðað eftir verðbilum, FAQ), „Ódýrt“-hluti efst á /uppskriftir/, sitemap +34.
+- Framleiðsla síðna: node research_notes/gen_odyrt.mjs <repo>. Engin verslun nefnd.
+- Eftir deploy: biðja Google um skráningu á /odyrar-uppskriftir.html.

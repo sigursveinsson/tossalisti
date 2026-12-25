@@ -1,3 +1,4 @@
+import { CHEAP_NEW, CHEAP_EXISTING } from './cheapRecipes.js'
 // Byrjunarsafn af íslenskum hversdagsréttum.
 // Hvert hráefni er { name, qty, unit } þar sem qty miðast við "serves" hér að neðan.
 // qty: null þýðir "eftir smekk" (skalast ekki). name vísar í vöru sem flokkast sjálfkrafa.
@@ -834,7 +835,7 @@ const RECIPE_TAGS = {
 }
 RECIPES.forEach(r => { if (!r.tags) r.tags = RECIPE_TAGS[r.id] || [] })
 
-export const RECIPE_CATEGORIES = ['Jól', 'Íslenskt', 'Ítalskt', 'Mexíkóskt', 'Asískt', 'Grænmeti', 'Vegan', 'Súpur', 'Salöt', 'Bakstur']
+export const RECIPE_CATEGORIES = ['Ódýrt', 'Jól', 'Íslenskt', 'Ítalskt', 'Mexíkóskt', 'Asískt', 'Grænmeti', 'Vegan', 'Súpur', 'Salöt', 'Bakstur']
 
 // Skalar og formaterar magn miðað við stuðul (t.d. 6/4 = 1.5).
 export function fmtQty(qty, unit, factor = 1) {
@@ -853,4 +854,11 @@ export function fmtQty(qty, unit, factor = 1) {
 export function ingredientLine(ing, factor = 1) {
   if (ing.qty == null) return ing.name
   return `${ing.name} ${fmtQty(ing.qty, ing.unit, factor)}`
+}
+
+// „Ódýrt“ (jan. 2027): 33 nýjar uppskriftir + merki og verðmat á 18 sem voru til (sjá cheapRecipes.js)
+RECIPES.push(...CHEAP_NEW)
+for (const r of RECIPES) {
+  const kr = CHEAP_EXISTING[r.id]
+  if (kr) { r.tags = [...(r.tags || []).filter(t => t !== 'Ódýrt'), 'Ódýrt']; r.price = kr }
 }

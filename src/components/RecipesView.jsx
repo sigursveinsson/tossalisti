@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { RECIPES, fmtQty, RECIPE_CATEGORIES } from '../data/recipes.js'
+import { priceBand } from '../data/cheapRecipes.js'
 import { store } from '../lib/store.js'
 import RecipeForm from './RecipeForm.jsx'
 import KronanRecipes from './KronanRecipes.jsx'
@@ -62,7 +63,7 @@ export default function RecipesView({ onAddRecipe, authorName, kronan = false, s
   const terms = q.toLowerCase().split(/[\s,]+/).map(t => t.trim()).filter(Boolean)
   const results = useMemo(() => {
     const base = cat ? all.filter(r => (r.tags || []).includes(cat)) : all
-    if (!terms.length) return base.map(r => ({ r, matches: 0 }))
+    if (!terms.length) return (cat === 'Ódýrt' ? base.slice().sort((a, b) => (a.price || 9e9) - (b.price || 9e9)) : base).map(r => ({ r, matches: 0 }))
     return base
       .map(r => {
         const nameMatch = terms.some(t => r.name.toLowerCase().includes(t))
@@ -99,6 +100,7 @@ export default function RecipesView({ onAddRecipe, authorName, kronan = false, s
         <div className="recipe-hero">{r.emoji}</div>
         <h2 className="recipe-h">{r.name}</h2>
         <div className="recipe-sub2">{r.time}</div>
+        {r.price ? <div className="recipe-price recipe-price-lg">ca. {priceBand(r.price)} fyrir {r.serves} <small>· áætlað verð, getur verið breytilegt eftir verslun og tilboðum</small></div> : null}
         {r.authorType && (
           <div className="recipe-author">
             {r.authorType === 'web'
@@ -164,6 +166,7 @@ export default function RecipesView({ onAddRecipe, authorName, kronan = false, s
       <div className="meta">
         <div className="title">{r.name}{r.isPublic === false ? <IconLock size={13} stroke={2} className="inline-ico" /> : ''}</div>
         <div className="sub">{r.time ? r.time + ' · ' : ''}{r.serves} skammtar · {r.ingredients.length} hráefni</div>
+        {r.price ? <div className="recipe-price">ca. {priceBand(r.price)} fyrir {r.serves}</div> : null}
         <StarRow value={stats.avg[r.id]?.avg} count={stats.avg[r.id]?.num} />
         {extra}
       </div>
