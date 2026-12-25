@@ -18,7 +18,7 @@ DISHES = [("Spaghetti aglio e olio", "undir 1.000 kr.", (232, 149, 74)), ("Steik
           ("Kartöflu- og blaðlaukssúpa", "1.000–1.500 kr.", (20, 163, 122)), ("Shakshuka", "1.500–2.000 kr.", (178, 40, 48)),
           ("Pylsur og kartöflumús", "1.500–2.000 kr.", (168, 59, 102)), ("Kjötsúpa", "2.500–3.000 kr.", (90, 158, 90))]
 CARB = [("spaghetti", "500 g"), ("beikon", "150 g"), ("egg", "3 stk"), ("rifinn ostur", "100 g"), ("hvítlaukur", "1 rif")]
-T_BEAT = 7.9   # söngurinn kemur inn
+T_BEAT = 10.04   # söngurinn kemur inn (intróið lengt um einn takt, 2 sek, svo röddin komist fyrir)
 
 def logo_corner(c):
     x, y, s = 56, 56 if TALL else 44, 52
@@ -48,8 +48,8 @@ def caption(c, lines, p, y0):
 # 1) Spurningin (0–2,2)
 def scene_q(t, d):
     c = C(W, H, NAVY); logo_corner(c)
-    L = [("Hvað er", WHITE), ("í matinn", WHITE), ("í vikunni?", GOLD)]
-    size = 128 if TALL else 110; y0 = H/2 - size*1.2
+    L = [("Á að spara", WHITE), ("í janúar?", GOLD)]
+    size = 128 if TALL else 110; y0 = H/2 - size*0.6
     for i, (tx, col) in enumerate(L):
         p = prog(t, 0.05 + i*0.2, 0.45)
         c.t(W/2, y0 + i*size*1.2 + (1-p)*40, tx, F("pb", size), mix(NAVY, col, p), "mm")
@@ -105,22 +105,24 @@ def scene_end(t, d):
     c = C(W, H, NAVY)
     big = 104 if TALL else 84
     y0 = 560 if TALL else 250
-    pA = prog(t, 0.0, 0.25)
+    B = T_BEAT - 7.9   # slagið (söngurinn) innan senunnar
+    pA = prog(t, 0.0, 0.25)   # 26.12: allur texti inn strax
     c.t(W/2, y0 + (1-pA)*30, "Yfir 50 ódýrar", F("pb", big), mix(NAVY, WHITE, pA), "mm")
     c.t(W/2, y0 + big*1.15 + (1-pA)*30, "máltíðir", F("pb", big), mix(NAVY, WHITE, pA), "mm")
-    pB = prog(t, 0.35, 0.3)
+    pB = prog(t, 0.05, 0.25)
     c.t(W/2, y0 + big*2.45, "Flestar undir 2.500 kr.", F("pb", 60 if TALL else 50), mix(NAVY, GOLD, pB), "mm")
     # merki
-    pb = prog(t, 1.2, 0.3); sz = 150*(0.7 + 0.3*pb) if TALL else 120*(0.7+0.3*pb)
+    pb = prog(t, 0.05, 0.25); sz = 150*(0.7 + 0.3*pb) if TALL else 120*(0.7+0.3*pb)
     ly = (1150 if TALL else 650); x = W/2 - sz/2; y = ly - sz/2
     c.rr(x, y, sz, sz, sz*0.27, fill=mix(NAVY, WHITE, pb)); k = sz/64
-    c.t(W/2, ly + sz/2 + 80, "Tossalisti", F("pb", 92 if TALL else 72), mix(NAVY, WHITE, prog(t, 1.35, 0.3)), "mm")
-    p3 = prog(t, 1.6, 0.3); f = F("pb", 46 if TALL else 38); tx = "Frítt · tossalisti.is"; wd = c.tw(tx, f)
+    c.t(W/2, ly + sz/2 + 80, "Tossalisti", F("pb", 92 if TALL else 72), mix(NAVY, WHITE, prog(t, 0.05, 0.25)), "mm")
+    p3 = prog(t, 0.1, 0.25); f = F("pb", 46 if TALL else 38); tx = "Tossalisti.is – Ókeypis"; wd = c.tw(tx, f)
     cy = ly + sz/2 + (230 if TALL else 180)
     c.rr(W/2-(wd+90)/2, cy-50, wd+90, 100, 50, fill=mix(NAVY, GOLD, p3)); c.t(W/2, cy+2, tx, f, mix(NAVY, INK, p3), "mm")
     pts = [(x+20*k, y+33*k), (x+29*k, y+42*k), (x+45*k, y+24*k)]
     seg = [math.dist(pts[0], pts[1]), math.dist(pts[1], pts[2])]
-    q = ease((t - 2.2) / 0.45) * (seg[0] + seg[1]) if t > 2.2 else 0
+    T_OK = 8.3 + (48.20 - 47.18) - 7.9   # hakið teiknast á orðinu „ókeypis“ (röddin)
+    q = ease((t - T_OK) / 0.35) * (seg[0] + seg[1]) if t > T_OK else 0
     if q > 0:
         if q <= seg[0]:
             f_ = q/seg[0]; c.line([pts[0], (pts[0][0]+(pts[1][0]-pts[0][0])*f_, pts[0][1]+(pts[1][1]-pts[0][1])*f_)], GOLD, 5.5*k)
@@ -129,7 +131,21 @@ def scene_end(t, d):
             c.line([pts[0], pts[1], (pts[1][0]+(pts[2][0]-pts[1][0])*f_, pts[1][1]+(pts[2][1]-pts[1][1])*f_)], GOLD, 5.5*k)
     return c
 
-SCENES = [(scene_q, 2.2), (scene_list, 3.1), (scene_add, T_BEAT - 5.3), (scene_end, 4.5)]
+# 3b) „Tossalisti – ókeypis“ (röddin), tómur kassi; hakið kemur SÍÐAST í lokasenunni
+def scene_tag(t, d):
+    c = C(W, H, NAVY)
+    ly = H/2 - (90 if TALL else 60)
+    pb = prog(t, 0.0, 0.3); sz = (170 if TALL else 130)*(0.7 + 0.3*pb)
+    c.rr(W/2 - sz/2, ly - sz/2, sz, sz, sz*0.27, fill=mix(NAVY, WHITE, pb))
+    c.t(W/2, ly + sz/2 + 90, "Tossalisti", F("pb", 110 if TALL else 84), mix(NAVY, WHITE, prog(t, 0.35, 0.3)), "mm")
+    p3 = prog(t, 1.3, 0.3); f = F("pb", 56 if TALL else 44); tx = "Ókeypis"; wd = c.tw(tx, f)
+    cy = ly + sz/2 + (250 if TALL else 190)
+    c.rr(W/2-(wd+100)/2, cy-55, wd+100, 110, 55, fill=mix(NAVY, GOLD, p3)); c.t(W/2, cy+2, tx, f, mix(NAVY, INK, p3), "mm")
+    return c
+
+SCENES = [(scene_q, 2.2), (scene_list, 3.0), (scene_add, 2.7), (scene_end, T_BEAT - 7.9 + 4.0)]   # 26.12: ein lokasena (engin aukaskjámynd)
+VO = os.environ.get("VO")   # upptaka Sverris; bútar (upphaf, endir í skránni) → hvar þeir lenda í myndbandinu
+VO_CLIPS = [(39.55, 41.00, 0.35), (41.60, 44.00, 2.40), (44.42, 46.70, 5.30), (47.18, 48.97, 8.30)]
 XF = 0.2
 def render(fn, t, d): return fn(t, d).im.reduce(S)
 
@@ -145,7 +161,7 @@ if __name__ == '__main__':
                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", "-movflags", "+faststart", tmp], stdin=subprocess.PIPE)
     for si, (fn, dur) in enumerate(SCENES):
         nxt = render(SCENES[si+1][0], 0.0, SCENES[si+1][1]) if si+1 < len(SCENES) else None
-        cut = si == 2   # beint klipp á slaginu inn í lokasenuna (engin blöndun)
+        cut = False
         for i in range(int(round(dur*FPS))):
             t = i/FPS; fr = render(fn, t, dur); rem = dur - t
             if nxt is not None and not cut and rem < XF: fr = Image.blend(fr, nxt, 1 - rem/XF)
@@ -156,7 +172,18 @@ if __name__ == '__main__':
         r = subprocess.run(["ffmpeg", "-v", "info", "-t", str(total), "-i", music, "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True)
         mx = float([l for l in r.stderr.splitlines() if "max_volume" in l][0].split("max_volume:")[1].split("dB")[0])
         gain = -1.5 - mx
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-i", music, "-filter_complex",
-                        f"[1:a]atrim=0:{total},asetpts=PTS-STARTPTS,volume={gain:.2f}dB,afade=t=in:d=0.05,afade=t=out:st={total-0.9:.2f}:d=0.9[a]",
-                        "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", str(total), out], check=True)
+        # Intró lengt um einn takt (120 slög/mín → taktur = 2 sek): [0–6,04] + [4,04–6,04] + [6,04– …]
+        mus = ("[1:a]atrim=0:6.04,asetpts=PTS-STARTPTS[m0];[1:a]atrim=4.04:6.04,asetpts=PTS-STARTPTS[m1];"
+               "[1:a]atrim=6.04:40,asetpts=PTS-STARTPTS[m2];[m0][m1][m2]concat=n=3:v=0:a=1,"
+               f"atrim=0:{total},volume={gain:.2f}dB,afade=t=in:d=0.05,afade=t=out:st={total-0.9:.2f}:d=0.9[mus]")
+        inputs = ["-i", tmp, "-i", music]; fc = mus; outl = "[mus]"
+        if VO:
+            inputs += ["-i", VO]; parts = []
+            for k, (a, b, at) in enumerate(VO_CLIPS):
+                fc += f";[2:a]atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d=0.03,afade=t=out:st={b-a-0.05:.2f}:d=0.05,adelay={int(at*1000)}|{int(at*1000)}[v{k}]"
+                parts.append(f"[v{k}]")
+            fc += f";{''.join(parts)}amix=inputs={len(parts)}:normalize=0,highpass=f=80,acompressor=threshold=-20dB:ratio=3:attack=5:release=80,loudnorm=I=-15:TP=-2[vo]"
+            fc += ";[mus][vo]amix=inputs=2:normalize=0,alimiter=limit=0.89[mix]"; outl = "[mix]"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", fc,
+                        "-map", "0:v", "-map", outl, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", str(total), out], check=True)
         os.remove(tmp)

@@ -38,6 +38,8 @@ captureAttribution()
 let inviteSettled = false // boð þegið eða hafnað — eftir það má búa til sjálfgefinn lista
 const INVITE_TOKEN = pendingInvite() // úr slóð eða geymt (lifir af Google-innskráningu og staðfestingarpóst)
 // ?uppskrift=<id> (af uppskriftasíðum tossalisti.is/uppskriftir/…): opnar „Setja á listann“ með hráefnunum
+// ?uppskriftir=odyrt (auglýsing, 26.12.2026) → opnar uppskriftir í flokknum „Ódýrt“
+const RECIPES_CAT_LINK = (() => { try { return new URLSearchParams(window.location.search).get('uppskriftir') === 'odyrt' ? 'Ódýrt' : null } catch { return null } })()
 const RECIPE_LINK = (() => { try { const v = new URLSearchParams(window.location.search).get('uppskrift'); return v && /^[a-z0-9-]{2,40}$/.test(v) ? v : null } catch { return null } })()
 const readHash = () => {
   const h = new URLSearchParams(window.location.hash.replace(/^#/, ''))
@@ -201,7 +203,7 @@ export default function App() {
     try { window.history.replaceState({}, '', window.location.pathname) } catch {}
   }, [])
   useEffect(() => { if (session && !session.user?.is_anonymous) { try { localStorage.setItem('tossa.known', '1') } catch {} } }, [session])
-  const [welcomeDone, setWelcomeDone] = useState(() => { if (INVITE_TOKEN || RECIPE_LINK) return true; try { return !!localStorage.getItem('tossa.welcomed') } catch { return true } }) // boðsgestur fer beint á listann
+  const [welcomeDone, setWelcomeDone] = useState(() => { if (INVITE_TOKEN || RECIPE_LINK || RECIPES_CAT_LINK) return true; try { return !!localStorage.getItem('tossa.welcomed') } catch { return true } }) // boðsgestur fer beint á listann
   const [inviteJoined, setInviteJoined] = useState(null) // { list, by } — borði eftir að boð var þegið
   // Gestir úr auglýsingu (sjálfvirkur prufuaðgangur): enginn velkomuskjár — beint inn á innkaupalista með „Hvað vantar?“
   const [quickStart, setQuickStart] = useState(false)
@@ -781,6 +783,21 @@ export default function App() {
       setView('list'); setCurrentId(t.id); setTab('list')
       landingEvent('recipe_link')
       setPendingRecipe({ recipe: r, servings: r.serves })
+    })()
+  }, [loading, session?.user?.id, lists.length])
+
+  // Flokkshlekkur (?uppskriftir=odyrt): beint í uppskriftir → Ódýrt þegar listar eru tilbúnir
+  const recipesCatDone = useRef(false)
+  useEffect(() => {
+    if (!RECIPES_CAT_LINK || recipesCatDone.current || loading) return
+    if (isCloud && !session) return
+    recipesCatDone.current = true
+    try { window.history.replaceState({}, '', window.location.pathname) } catch (e) {}
+    ;(async () => {
+      let t = lists.find(l => l.type === 'shopping')
+      if (!t) { try { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } catch (e) { return } }
+      setRecipeCat(RECIPES_CAT_LINK); setView('list'); setCurrentId(t.id); setTab('recipes')
+      landingEvent('recipes_cat_link')
     })()
   }, [loading, session?.user?.id, lists.length])
 
