@@ -1404,3 +1404,5 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Herferð 120252987837070156 „Ódýrar uppskriftir – des 2026“ (OUTCOME_TRAFFIC), ad set 120252987837250156: 1.500 kr/dag, til 31.12.2026 23:59, Ísland 18–65, Facebook + Instagram (sjálfvirkar staðsetningar), landing page views.
 - 3 auglýsingar: myndband 9:16 (texti A), myndband 1:1 (texti B), mynd 4:5 (texti A). Hlekkur: tossalisti.is/?uppskriftir=odyrt&utm_campaign=odyrt (krefst deploy).
 - Allt PAUSED — Sverrir kveikir sjálfur eftir yfirferð og deploy.
+
+- 25.12 kl. ~22: Sverrir bað um að keyra herferðina; ad set + 3 auglýsingar sett á ACTIVE (voru PAUSED). Auglýsingar í yfirferð hjá Meta (IN_PROCESS).
