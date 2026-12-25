@@ -1399,3 +1399,8 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Vefur: 33 nýjar síður public/uppskriftir/<id>/ (Recipe schema), samantekt /odyrar-uppskriftir.html (raðað eftir verðbilum, FAQ), „Ódýrt“-hluti efst á /uppskriftir/, sitemap +34.
 - Framleiðsla síðna: node research_notes/gen_odyrt.mjs <repo>. Engin verslun nefnd.
 - Eftir deploy: biðja Google um skráningu á /odyrar-uppskriftir.html.
+
+## Auglýsing: Ódýrar uppskriftir (sett upp 25.12.2026, Á BIÐ)
+- Herferð 120252987837070156 „Ódýrar uppskriftir – des 2026“ (OUTCOME_TRAFFIC), ad set 120252987837250156: 1.500 kr/dag, til 31.12.2026 23:59, Ísland 18–65, Facebook + Instagram (sjálfvirkar staðsetningar), landing page views.
+- 3 auglýsingar: myndband 9:16 (texti A), myndband 1:1 (texti B), mynd 4:5 (texti A). Hlekkur: tossalisti.is/?uppskriftir=odyrt&utm_campaign=odyrt (krefst deploy).
+- Allt PAUSED — Sverrir kveikir sjálfur eftir yfirferð og deploy.
