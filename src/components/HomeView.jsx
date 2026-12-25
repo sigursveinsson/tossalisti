@@ -134,6 +134,8 @@ export default function HomeView({ name, summary, lists = [], purchases = [], on
         <button onClick={() => onOpenSpending && onOpenSpending()}><span className="hq-ic"><IconChartBar size={24} stroke={1.75} /></span><b>Bókhaldið</b><small>{kr(monthSpend)} í {MONTHS[new Date().getMonth()].slice(0, 3)}.</small></button>
         {onOpenRecipes && <button onClick={() => onOpenRecipes(null)}><span className="hq-ic"><IconChefHat size={24} stroke={1.75} /></span><b>Uppskriftir</b><small>Hráefnin beint á listann</small></button>}
         {onOpenRecipes && <button className="hq-cheap" onClick={() => onOpenRecipes('Ódýrt')}><span className="hq-ic"><IconPigMoney size={24} stroke={1.75} /></span><b>Ódýrar uppskriftir</b><small>Flestar undir 2.500 kr.</small></button>}
+        {onWatch && <button onClick={() => onWatch()}><span className="hq-ic"><IconTrendingDown size={24} stroke={1.75} /></span><b>Kaupa seinna</b><small>{watchCount > 0 ? watchCount + (watchCount === 1 ? ' vara á Verðvakt' : ' vörur á Verðvakt') : 'Verðvakt á vörum'}</small></button>}
+        {onWish && <button onClick={() => onWish()}><span className="hq-ic"><IconGift size={24} stroke={1.75} /></span><b>{hasWish ? 'Óskalistinn' : 'Óskalisti'}</b><small>{hasWish ? 'Deildu og fylgstu með' : 'Búðu til og deildu'}</small></button>}
         {/* Nýjung 2.12.2026: kvittanir í tölvupósti. Hverfur eftir að notandinn hefur opnað hana einu sinni. */}
         {mailCard && !mailSeen && onOpenReceipts && <button className="hq-wide hq-new" onClick={() => { try { localStorage.setItem('tossa.mailCardSeen', '1') } catch {} setMailSeen(true); onOpenReceipts() }}><span className="hq-ic"><IconMailForward size={24} stroke={1.75} /></span><span><b>Nýtt: kvittanir í tölvupósti</b><small>Núna tökum við á móti rafrænum kvittunum. Ýttu hér til að sjá þitt eigið kvittananetfang og stillingarnar.</small></span></button>}
       </div>
@@ -174,13 +176,6 @@ export default function HomeView({ name, summary, lists = [], purchases = [], on
               <Go />
             </button>
           ))}
-        </div>
-      )}
-
-      {(onWatch || onWish) && (
-        <div className="home-quick home-quick-more">
-        {onWatch && <button className="hq-wide" onClick={() => onWatch()}><span className="hq-ic"><IconTrendingDown size={24} stroke={1.75} /></span><span><b>Kaupa seinna</b><small>{watchCount > 0 ? watchCount + (watchCount === 1 ? ' vara á Verðvakt. ' : ' vörur á Verðvakt. ') : ''}Vistaðu vörur úr vefverslunum á einn stað. Verðvaktin lætur þig vita ef verðið lækkar.</small></span></button>}
-        {onWish && <button className="hq-wide" onClick={() => onWish()}><span className="hq-ic"><IconGift size={24} stroke={1.75} /></span><span><b>{hasWish ? 'Óskalistinn minn' : 'Búa til óskalista'}</b><small>Límdu slóð á vöru, deildu listanum og enginn gefur það sama.</small></span></button>}
         </div>
       )}
 
