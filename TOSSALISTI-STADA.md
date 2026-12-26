@@ -1412,3 +1412,4 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Lagað: `uppskriftir` bætt í shouldAutoGuest (beint inn sem gestur → Uppskriftir/Ódýrt).
 - CTA: grænn borði efst í Ódýrt („Ýttu á + Á lista…“), „+ Ný uppskrift“ falinn þar.
 - Eftir fyrstu uppskrift á lista (gestur): SaveAccount reason 'recipe' eftir 1,8 sek („Hráefnin eru komin á innkaupalistann!“ / „Vista listann – ókeypis“). Mæling: recipe_added, save_shown_recipe.
+- Seinni villa (sama dag): main.jsx `fbNewVisitor()` sendir alla nýja FB/IG-gesti á ScanLanding á undan App → `uppskriftir` (og `add`) bætt í undanþágulistann. Fyrri lagfæringin (shouldAutoGuest) dugði ekki ein.

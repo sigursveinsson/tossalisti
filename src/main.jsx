@@ -32,7 +32,8 @@ function fbNewVisitor() {
   try {
     if (window.location.pathname !== '/' || isBot()) return false
     const p = new URLSearchParams(window.location.search)
-    if (['invite', 'uppskrift', 'reset', 'griptu', 'esc'].some(k => p.has(k))) return false
+    // 26.12.2026: 'uppskriftir' (uppskriftaauglýsing) vantaði → allir úr auglýsingunni fengu kvittanalendinguna
+    if (['invite', 'uppskrift', 'uppskriftir', 'add', 'reset', 'griptu', 'esc'].some(k => p.has(k))) return false
     if (localStorage.getItem('tossa.known') || localStorage.getItem('tossa.noAuto') || localStorage.getItem('tossa.openScan')) return false
     if (Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) return false
     const s = pageContext().source
