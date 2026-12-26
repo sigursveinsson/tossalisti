@@ -259,7 +259,7 @@ export default function HomeView({ name, summary, lists = [], purchases = [], on
       {!hasSharedList && onInvite && !(firstTime && purchases.length === 0) && (
         <button className="home-invite" onClick={() => onInvite()}>
           <span className="home-invite-ic"><IconUsers size={22} stroke={1.75} /></span>
-          <span className="home-invite-txt"><b>Bjóddu einhverjum á listann</b><small>Maka, fjölskyldu eða vinum — þið sjáið innkaup og verk uppfærast í rauntíma</small></span>
+          <span className="home-invite-txt"><b>Bjóddu einhverjum á listann</b><small>Heimilinu, fjölskyldu eða vinum — þið sjáið innkaup og verk uppfærast í rauntíma</small></span>
           <Go />
         </button>
       )}
@@ -273,7 +273,7 @@ export default function HomeView({ name, summary, lists = [], purchases = [], on
           <button className="home-invite" onClick={() => onHousehold()}>
             <span className="home-invite-ic"><IconUsers size={22} stroke={1.75} /></span>
             <span className="home-invite-txt">
-              {!household ? <><b>Stofnaðu heimili</b><small>Bjóddu makanum: sameiginlegur listi, kvittanir beggja og útgjöld heimilisins á einum stað</small></>
+              {!household ? <><b>Stofnaðu heimili</b><small>Bjóddu heimilisfólkinu: sameiginlegur listi, kvittanir beggja og útgjöld heimilisins á einum stað</small></>
                 : others.length === 0 ? <><b>Bjóddu í heimilið</b><small>Enginn annar er kominn í „{household.name}“ enn. Sendu boð til að sjá útgjöld heimilisins saman</small></>
                 : <><b>Heimilið: {others.map(m => m.name).join(', ')}</b><small>{!household.i_share ? 'Þú deilir ekki kvittunum þínum enn. Ýttu til að breyta' : sharing === others.length ? 'Kvittanir og bókhald eru sameiginleg' : 'Beðið eftir að ' + others.filter(m => !m.shares).map(m => m.name).join(', ') + ' deili kvittunum sínum'}</small></>}
             </span>

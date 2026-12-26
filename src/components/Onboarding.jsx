@@ -38,7 +38,7 @@ export default function Onboarding({ onClose, onInvite }) {
           <div className="onb-step">
             <div className="onb-emoji"><IconUsers size={44} stroke={1.5} /></div>
             <h2 className="onb-h">Tossalisti er bestur með fjölskyldunni</h2>
-            <p className="onb-p">Bjóddu maka eða fjölskyldu á listann — þá sjáið þið hann öll, og þegar einn merkir „mjólk keypt" sjá það allir strax.</p>
+            <p className="onb-p">Bjóddu heimilinu eða fjölskyldunni á listann — þá sjáið þið hann öll, og þegar einn merkir „mjólk keypt" sjá það allir strax.</p>
             <button className="onb-cta" onClick={() => { onClose(); onInvite && onInvite() }}><IconShare size={19} stroke={1.9} /> Bjóða á listann</button>
             <button className="onb-later" onClick={() => setStep(2)}>Seinna</button>
           </div>

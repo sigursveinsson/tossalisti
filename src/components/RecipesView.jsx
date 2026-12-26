@@ -62,10 +62,17 @@ export default function RecipesView({ initialCat = null, onAddRecipe, authorName
   }
   const removeRecipe = (r) => setConfirmDel(r)
 
+  // Ódýrt: dýrasta verðbil fyrst; innan verðbils koma réttir með mynd á undan (fyrsta sýn gesta úr auglýsingu)
+  const cheapSort = (a, b) => {
+    const ba = Math.floor((a.price || 0) / 500), bb = Math.floor((b.price || 0) / 500)
+    if (ba !== bb) return bb - ba
+    const ia = recipeImage(a.id) ? 1 : 0, ib = recipeImage(b.id) ? 1 : 0
+    return ib - ia || (b.price || 0) - (a.price || 0)
+  }
   const terms = q.toLowerCase().split(/[\s,]+/).map(t => t.trim()).filter(Boolean)
   const results = useMemo(() => {
     const base = cat ? all.filter(r => (r.tags || []).includes(cat)) : all
-    if (!terms.length) return (cat === 'Ódýrt' ? base.slice().sort((a, b) => (b.price || 0) - (a.price || 0)) : base).map(r => ({ r, matches: 0 }))
+    if (!terms.length) return (cat === 'Ódýrt' ? base.slice().sort(cheapSort) : base).map(r => ({ r, matches: 0 }))
     return base
       .map(r => {
         const nameMatch = terms.some(t => r.name.toLowerCase().includes(t))
@@ -148,7 +155,8 @@ export default function RecipesView({ initialCat = null, onAddRecipe, authorName
           ))}
         </div>
 
-        <button className="add-recipe-btn" onClick={() => onAddRecipe(r, servings)}>+ Setja hráefni á lista</button>
+        {/* Límist neðst á skjánum: áður þurfti að skruna framhjá allri aðferðinni til að finna hnappinn */}
+        <div className="recipe-sticky"><button className="add-recipe-btn" onClick={() => onAddRecipe(r, servings)}>+ Setja hráefni á innkaupalista</button></div>
         {r.mine && <button className="ghost-btn danger" onClick={() => removeRecipe(r)}>Eyða uppskrift</button>}
         {confirmDel && (
           <Dialog
@@ -171,9 +179,9 @@ export default function RecipesView({ initialCat = null, onAddRecipe, authorName
         : <div className="icon">{r.emoji}</div>}
       <div className="meta">
         <div className="title">{r.name}{r.isPublic === false ? <IconLock size={13} stroke={2} className="inline-ico" /> : ''}</div>
-        <div className="sub">{r.time ? r.time + ' · ' : ''}{r.serves} skammtar · {r.ingredients.length} hráefni</div>
-        {r.price ? <div className="recipe-price">ca. {priceBand(r.price)} fyrir {r.serves}</div> : null}
-        <StarRow value={stats.avg[r.id]?.avg} count={stats.avg[r.id]?.num} />
+        <div className="sub">{r.time ? r.time + ' · ' : ''}fyrir {r.serves} · {r.ingredients.length} hráefni</div>
+        {r.price ? <div className="recipe-price">ca. {priceBand(r.price)}</div> : null}
+        {stats.avg[r.id]?.avg ? <StarRow value={stats.avg[r.id].avg} count={stats.avg[r.id].num} /> : null}
         {extra}
       </div>
       <button className="btn" onClick={(e) => { e.stopPropagation(); onAddRecipe(r, r.serves) }}>+ Á lista</button>

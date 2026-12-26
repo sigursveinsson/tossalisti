@@ -4,7 +4,9 @@ import { IconCheck, IconX, IconPlus } from '@tabler/icons-react'
 
 // Uppskrift → innkaupalisti. 26.12.2026: notandinn velur alltaf sjálfur listann (eða stofnar nýjan) svo hann
 // staldri við og eignist listann. Sjálfvirki tómi listinn úr auglýsingahlekknum telst „nýr listi“ og er endurnefndur.
-const isFreshAuto = (l) => l && l.name === 'Innkaupalisti' && !(l.items || []).length
+// Tómir listar með sjálfgefnu nafni (úr auglýsingahlekk eða „Nýr listi“-flís) teljast ekki listar notandans
+const AUTO_NAMES = ['Innkaupalisti', 'Vikuinnkaup', 'Nýr listi']
+const isFreshAuto = (l) => l && AUTO_NAMES.includes(l.name) && !(l.items || []).length
 
 export default function AddToListModal({ recipe, servings, lists, defaultListId, onConfirm, onClose }) {
   const factor = servings / recipe.serves

@@ -1419,3 +1419,13 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Myndir líka á 52 aðrar uppskriftir (100 af 109 alls). Án myndar: plokkfiskur, kjötsúpa, bjúgu, pönnusteiktur lax, sænskar kjötbollur, saltkjöt, lambalæri, mömmukökur, hálfmánar.
 - 26.12 kvöld: 2 gestir ýttu á + Á lista en enginn staðfesti. Orsök líkleg: staðfestingarhnappur í AddToListModal neðan við skjá (80vh, 10+ hráefni). Hnappur gerður sticky + vísbending „taktu hakið af því sem þú átt“.
 - AddToListModal endurhannaður: 1) velja lista (eða stofna nýjan, nafn sjálfgefið „Matur vikunnar“; tómi sjálfvirki listinn endurnefndur), 2) hráefni. Busy-staða á hnappi. Sprettigluggi um aðgang eftir uppskrift fjarlægður, aðeins lína í gestastiku. Mæling: recipe_new_list.
+
+## 26.12.2026 kvöld – Yfirferð á notendaflæði gests (lifandi app, 375px, innbyggði vafrinn, noTrack)
+Prófað: auglýsingahlekkur → Ódýrt → + Á lista (gamli og nýi glugginn) → listi → Heim → Bókhald (kynning, Skanna, Ný færsla) → Nýr listi → Kaupa seinna → Óskalisti → Veskið → Deila → Sjáðu dæmi → uppskriftarsíða → Stofna aðgang → Tilkynningar. Til baka lokar gluggum rétt.
+Lagað:
+- „+ Á lista“: tómir listar með sjálfgefnu nafni (Innkaupalisti/Vikuinnkaup/Nýr listi) teljast ekki listar notandans (sjálfvirki listinn hét Vikuinnkaup, ekki Innkaupalisti → var forvalinn). Óvirkur hnappur dofnar.
+- Uppskriftakort: styttri lína („35 mín · fyrir 4 · 7 hráefni“), verðmiði í einni línu, „Engin einkunn enn“ falið á kortum.
+- Uppskriftarsíða: „+ Setja hráefni á innkaupalista“ límist neðst á skjánum.
+- Ódýrt-röðun: dýrasta verðbil fyrst, réttir með mynd á undan innan verðbils (Fiskur í raspi efst í stað Kjötsúpu án myndar).
+- Bakgrunnur skrunar ekki lengur undir opnum glugga. „Maka“ → „heimilinu“ á þremur stöðum.
+Ólagað / til ákvörðunar: „Nýr listi“-flís stofnar tóman lista við hvern smell; Bókhald tómt hefur engan „Sjáðu dæmi“-hlekk; dagsetning í Ný færsla fylgir tungumáli vafra.
