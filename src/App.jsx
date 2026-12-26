@@ -1154,7 +1154,7 @@ export default function App() {
       setWelcomeDone(true); setQuickStart(true)
     })().catch(() => {})
   }, [isAnon, welcomeDone, loading, lists.length])
-  const addRecipe = (recipe, servings) => setPendingRecipe({ recipe, servings })
+  const addRecipe = (recipe, servings) => { landingEvent('recipe_add_click'); setPendingRecipe({ recipe, servings }) }
   // Krónuuppskrift → innkaupalisti: hver vara með mynd, vörunúmeri, verði og magni (sleppir því sem er þegar á listanum)
   const addKronanToList = async (listId, products) => {
     const l = lists.find(x => x.id === listId)
