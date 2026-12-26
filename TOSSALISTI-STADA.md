@@ -1429,3 +1429,12 @@ Lagað:
 - Ódýrt-röðun: dýrasta verðbil fyrst, réttir með mynd á undan innan verðbils (Fiskur í raspi efst í stað Kjötsúpu án myndar).
 - Bakgrunnur skrunar ekki lengur undir opnum glugga. „Maka“ → „heimilinu“ á þremur stöðum.
 Ólagað / til ákvörðunar: „Nýr listi“-flís stofnar tóman lista við hvern smell; Bókhald tómt hefur engan „Sjáðu dæmi“-hlekk; dagsetning í Ný færsla fylgir tungumáli vafra.
+
+## REGLA (26.12.2026): prufukeyra flæði ÁÐUR en auglýsing/póstur fer út
+Tilefni: uppskriftaauglýsing fór í loftið án prófunar; ~100 gestir lentu á kvittanalendingu, glugginn gaf ekkert merki við smell.
+1. Deploy fyrst, auglýsing/póstur svo (ekki virkja fyrr en breytingin er lifandi).
+2. Claude opnar sjálfan hlekkinn sem NÝR GESTUR á símaskjá (hreint localStorage, utm_source eins og í auglýsingu, tossa.noTrack) og fer alla leið: lending → aðalaðgerð → eftirleikur.
+3. Sverrir opnar hlekkinn í eigin síma, helst inni í Facebook-appinu (in-app vafrann er ekki hægt að herma).
+4. Tölur skoðaðar eftir fyrstu 10–20 gestina, ekki daginn eftir.
+5. Póstar: prufupóstur á Sverri og allir hlekkir smelltir áður en sent er á alla.
+„Parse-check: undef 0“ er EKKI prófun á flæði.
