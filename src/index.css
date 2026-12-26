@@ -2795,9 +2795,12 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 .modal-sticky .add-recipe-btn{margin:0;width:100%;}
 .ing-hint{margin:-2px 0 8px;font-size:12.5px;color:var(--muted,#667);}
 .modal-sticky .add-recipe-btn:disabled{opacity:.45;}
-.recipe-sticky{position:sticky;bottom:0;margin:18px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg,#f4f6fa) 75%,transparent);z-index:5;}
+/* fixed (ekki sticky): body er með overflow-x:hidden svo sticky festist ekki við skjáinn */
+.recipe-sticky{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;box-sizing:border-box;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg,#f4f6fa) 75%,transparent);z-index:5;}
+.recipe-sticky-pad{height:84px;}
 .recipe-sticky .add-recipe-btn{margin:0;box-shadow:0 4px 14px rgba(16,32,64,.18);}
 .recipe-price{white-space:nowrap;}
+.recipe-price.recipe-price-lg{white-space:normal;}
 body:has(.sheet-bg){overflow:hidden;}
 .recipe-cta{display:flex;flex-direction:column;gap:4px;margin:4px 0 2px;padding:12px 14px;border-radius:14px;background:#e9f7f0;border:1px solid #bfe6d2;color:#0f3d2b;font-size:14px;line-height:1.4;}
 .recipe-cta>b{font-size:15.5px;}

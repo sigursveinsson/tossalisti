@@ -156,8 +156,9 @@ export default function RecipesView({ initialCat = null, onAddRecipe, authorName
         </div>
 
         {/* Límist neðst á skjánum: áður þurfti að skruna framhjá allri aðferðinni til að finna hnappinn */}
-        <div className="recipe-sticky"><button className="add-recipe-btn" onClick={() => onAddRecipe(r, servings)}>+ Setja hráefni á innkaupalista</button></div>
         {r.mine && <button className="ghost-btn danger" onClick={() => removeRecipe(r)}>Eyða uppskrift</button>}
+        <div className="recipe-sticky-pad" />
+        <div className="recipe-sticky"><button className="add-recipe-btn" onClick={() => onAddRecipe(r, servings)}>+ Setja hráefni á innkaupalista</button></div>
         {confirmDel && (
           <Dialog
             title="Eyða uppskrift?"
