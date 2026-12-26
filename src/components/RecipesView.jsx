@@ -7,6 +7,7 @@ import KronanRecipes from './KronanRecipes.jsx'
 import Dialog from './Dialog.jsx'
 import { IconArrowLeft, IconCheck, IconLock } from '@tabler/icons-react'
 import { useBackClose } from '../lib/backstack.js'
+import { landingEvent } from '../lib/landing.js'
 
 function StarRow({ value, count }) {
   if (!value) return <span className="stars muted">Engin einkunn enn</span>
@@ -52,7 +53,7 @@ export default function RecipesView({ initialCat = null, onAddRecipe, authorName
   const all = useMemo(() => [...custom, ...RECIPES], [custom])
 
   const rate = async (recipeId, stars) => { await store.rateRecipe(recipeId, stars); loadStats() }
-  const openRecipe = (r) => { setOpen(r); setServings(r.serves) }
+  const openRecipe = (r) => { setOpen(r); setServings(r.serves); landingEvent('recipe_open') }
   const saveRecipe = async (data) => {
     await store.createRecipe(data)
     setCreating(false)
@@ -63,7 +64,7 @@ export default function RecipesView({ initialCat = null, onAddRecipe, authorName
   const terms = q.toLowerCase().split(/[\s,]+/).map(t => t.trim()).filter(Boolean)
   const results = useMemo(() => {
     const base = cat ? all.filter(r => (r.tags || []).includes(cat)) : all
-    if (!terms.length) return (cat === 'Ódýrt' ? base.slice().sort((a, b) => (a.price || 9e9) - (b.price || 9e9)) : base).map(r => ({ r, matches: 0 }))
+    if (!terms.length) return (cat === 'Ódýrt' ? base.slice().sort((a, b) => (b.price || 0) - (a.price || 0)) : base).map(r => ({ r, matches: 0 }))
     return base
       .map(r => {
         const nameMatch = terms.some(t => r.name.toLowerCase().includes(t))
