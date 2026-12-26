@@ -69,8 +69,8 @@ export default function SaveAccount({ onClose, onSaved, reason }) {
   return (
     <div className="sheet-bg center" onClick={onClose}>
       <div className="modal saveacct" onClick={e => e.stopPropagation()}>
-        <h2>{reason === 'receipt' ? 'Kvittunin er lesin. Stofnaðu aðgang til að geyma hana' : reason === 'items' ? 'Listinn er kominn af stað!' : 'Vista aðganginn'} <button className="x" onClick={onClose} aria-label="Loka"><IconX size={20} stroke={1.75} /></button></h2>
-        <p className="saveacct-lead">{reason === 'receipt' ? 'Núna er hún bara geymd í þessum vafra og getur glatast þegar þú lokar honum. Með aðgangi safnast kvittanirnar þínar saman og þú sérð hvert peningarnir fara. Ókeypis og tekur hálfa mínútu.' : nudge ? 'Bættu við netfangi og lykilorði svo þetta glatist ekki og þú getir deilt listanum með heimilinu. Tekur hálfa mínútu og er alveg ókeypis.' : 'Bættu við netfangi og lykilorði svo listarnir þínir og kvittanir glatist ekki og þú getir opnað þá í öðrum tækjum. Alveg ókeypis.'}</p>
+        <h2>{reason === 'receipt' ? 'Kvittunin er lesin. Stofnaðu aðgang til að geyma hana' : reason === 'recipe' ? 'Hráefnin eru komin á innkaupalistann!' : reason === 'items' ? 'Listinn er kominn af stað!' : 'Vista aðganginn'} <button className="x" onClick={onClose} aria-label="Loka"><IconX size={20} stroke={1.75} /></button></h2>
+        <p className="saveacct-lead">{reason === 'recipe' ? 'Listinn er núna bara geymdur í þessum vafra. Stofnaðu aðgang til að hafa hann í símanum í búðinni, safna uppskriftum vikunnar og deila listanum með heimilinu. Ókeypis og tekur hálfa mínútu.' : reason === 'receipt' ?'Núna er hún bara geymd í þessum vafra og getur glatast þegar þú lokar honum. Með aðgangi safnast kvittanirnar þínar saman og þú sérð hvert peningarnir fara. Ókeypis og tekur hálfa mínútu.' : nudge ? 'Bættu við netfangi og lykilorði svo þetta glatist ekki og þú getir deilt listanum með heimilinu. Tekur hálfa mínútu og er alveg ókeypis.' : 'Bættu við netfangi og lykilorði svo listarnir þínir og kvittanir glatist ekki og þú getir opnað þá í öðrum tækjum. Alveg ókeypis.'}</p>
         {!isInAppBrowser() && (
           <>
             <GoogleButton onClick={saveGoogle} disabled={busy}>Vista með Google</GoogleButton>
@@ -83,7 +83,7 @@ export default function SaveAccount({ onClose, onSaved, reason }) {
           <input type="checkbox" checked={offers} onChange={e => setOffers(e.target.checked)} />
           <span>Já, sendið mér tölvupóst þegar nýjar herferðir og tilboð byrja (í mesta lagi einu sinni í viku)</span>
         </label>
-        <button className="primary-btn" onClick={save} disabled={busy}>{busy ? '…' : reason === 'receipt' ? 'Stofna aðgang og geyma kvittunina' : 'Vista'}</button>
+        <button className="primary-btn" onClick={save} disabled={busy}>{busy ? '…' : reason === 'receipt' ? 'Stofna aðgang og geyma kvittunina' : reason === 'recipe' ? 'Vista listann – ókeypis' : 'Vista'}</button>
         {error && <p className="signin-error">{error}</p>}
         {info && <p className="signin-info">{info}</p>}
         {nudge && !info && <button className="linklike saveacct-later" onClick={() => { landingEvent('save_skip'); onClose() }}>{reason === 'receipt' ? 'Halda áfram án aðgangs' : 'Seinna'}</button>}

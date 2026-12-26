@@ -89,7 +89,8 @@ export function shouldAutoGuest() {
     if (typeof window !== 'undefined' && window.__tossaScanFile) return true
     if (typeof window !== 'undefined' && window.__tossaGuest) return true // „Prófa appið strax“ á lendingarsíðunni
     if (localStorage.getItem('tossa.openScan')) return true
-    return p.has('invite') || p.has('uppskrift') || p.has('add')
+    // 26.12.2026: ?uppskriftir=odyrt (auglýsing) vantaði hér → 117 af ~120 lentu á kvittanalendingunni í stað uppskriftanna.
+    return p.has('invite') || p.has('uppskrift') || p.has('uppskriftir') || p.has('add')
   } catch { return false }
 }
 

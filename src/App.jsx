@@ -1134,6 +1134,11 @@ export default function App() {
     flash(toAdd.length
       ? `${toAdd.length} hráefni bætt á „${target ? target.name : ''}“`
       : 'Öll hráefni voru þegar á listanum')
+    landingEvent('recipe_added')
+    // Gestur (t.d. úr uppskriftaauglýsingu): bjóða að vista listann strax eftir fyrstu uppskrift
+    if (isAnon) {
+      try { if (!localStorage.getItem('tossa.nudge.recipe')) { localStorage.setItem('tossa.nudge.recipe', '1'); setSaveHint('items'); setTimeout(() => { landingEvent('save_shown_recipe'); setShowSaveAcct('recipe') }, 1800) } } catch {}
+    }
   }
   // Opnar alltaf glugga þar sem hægt er að af-haka hráefni og velja lista.
   useEffect(() => {

@@ -188,7 +188,9 @@ export default function RecipesView({ initialCat = null, onAddRecipe, authorName
   return (
     <div>
       {!open && srcTabs}
-      <button className="add-recipe-btn" style={{ marginTop: 4 }} onClick={() => setCreating(true)}>+ Ný uppskrift</button>
+      {initialCat === 'Ódýrt'
+        ? <div className="recipe-cta"><b>Ódýr matur fyrir fjóra, flestir réttir undir 2.500 kr.</b><span>Ýttu á <b>+ Á lista</b> og hráefnin fara beint á innkaupalistann þinn. Ókeypis.</span></div>
+        : <button className="add-recipe-btn" style={{ marginTop: 4 }} onClick={() => setCreating(true)}>+ Ný uppskrift</button>}
 
       <div className="addbar" style={{ marginTop: 12 }}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Leita eftir nafni eða hráefni…" autoComplete="off" />
