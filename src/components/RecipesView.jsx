@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { RECIPES, fmtQty, RECIPE_CATEGORIES } from '../data/recipes.js'
 import { priceBand } from '../data/cheapRecipes.js'
+import { recipeImage } from '../data/recipeImages.js'
 import { store } from '../lib/store.js'
 import RecipeForm from './RecipeForm.jsx'
 import KronanRecipes from './KronanRecipes.jsx'
@@ -98,7 +99,9 @@ export default function RecipesView({ initialCat = null, onAddRecipe, authorName
     return (
       <div>
         <button className="back" onClick={() => setOpen(null)}><IconArrowLeft size={18} stroke={1.9} /> Til baka</button>
-        <div className="recipe-hero">{r.emoji}</div>
+        {recipeImage(r.id, 'hero')
+          ? <div className="recipe-hero has-img"><img src={recipeImage(r.id, 'hero')} alt={r.name} /><span className="img-credit">Mynd: Pexels</span></div>
+          : <div className="recipe-hero">{r.emoji}</div>}
         <h2 className="recipe-h">{r.name}</h2>
         <div className="recipe-sub2">{r.time}</div>
         {r.price ? <div className="recipe-price recipe-price-lg">ca. {priceBand(r.price)} fyrir {r.serves} <small>· áætlað verð, getur verið breytilegt eftir verslun og tilboðum</small></div> : null}
@@ -163,7 +166,9 @@ export default function RecipesView({ initialCat = null, onAddRecipe, authorName
 
   const card = (r, extra) => (
     <div className="recipe" key={r.id} onClick={() => openRecipe(r)} style={{ cursor: 'pointer', marginTop: 10 }}>
-      <div className="icon">{r.emoji}</div>
+      {recipeImage(r.id)
+        ? <div className="icon has-img"><img src={recipeImage(r.id)} alt="" loading="lazy" /></div>
+        : <div className="icon">{r.emoji}</div>}
       <div className="meta">
         <div className="title">{r.name}{r.isPublic === false ? <IconLock size={13} stroke={2} className="inline-ico" /> : ''}</div>
         <div className="sub">{r.time ? r.time + ' · ' : ''}{r.serves} skammtar · {r.ingredients.length} hráefni</div>

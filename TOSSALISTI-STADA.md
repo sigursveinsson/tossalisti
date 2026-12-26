@@ -1413,3 +1413,5 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - CTA: grænn borði efst í Ódýrt („Ýttu á + Á lista…“), „+ Ný uppskrift“ falinn þar.
 - Eftir fyrstu uppskrift á lista (gestur): SaveAccount reason 'recipe' eftir 1,8 sek („Hráefnin eru komin á innkaupalistann!“ / „Vista listann – ókeypis“). Mæling: recipe_added, save_shown_recipe.
 - Seinni villa (sama dag): main.jsx `fbNewVisitor()` sendir alla nýja FB/IG-gesti á ScanLanding á undan App → `uppskriftir` (og `add`) bætt í undanþágulistann. Fyrri lagfæringin (shouldAutoGuest) dugði ekki ein.
+- Myndir á 48 af 51 ódýrum uppskriftum (src/data/recipeImages.js, Pexels, sóttar beint af images.pexels.com; „Mynd: Pexels“ á stórri mynd). Vantar: plokkfiskur, kjötsúpa, bjúgu (AI-myndir). Val: research_notes/uppskriftamyndir/. Skoðað í vafra: allar hlaðast.
+- Mæling: recipe_open, recipe_add_click.
