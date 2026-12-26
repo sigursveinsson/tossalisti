@@ -7,7 +7,8 @@ _Uppfært: 10. júní 2026. Þetta skjal er til að opna nýja Cowork-lotu með 
 - **Edge-fall `parse-receipt`:** skilar `country`, `currency`, `foreign` og `fx` (gengi kaupdags frá Frankfurter, enginn lykill). Erlendar upphæðir halda aurum. `{fx:{currency,date}}` skilar aðeins gengi. Heimild: `supabase/functions/parse-receipt/index.ts`.
 - **Framendi:** `CurrencyAsk.jsx` spyr „Er þessi kvittun í evrum?“ áður en erlend kvittun vistast (líka fyrsta kvittun, engin sjálfvirk vistun). `lib/currency.js` geymir gjaldmiðlana. Náist gengið ekki má slá það inn. „Er kvittunin í erlendum gjaldmiðli?“ er í ritlinum ef appið þekkti hana ekki. Kvittanir úr tölvupósti í erlendri mynt bíða staðfestingar (`mailAuto.js`).
 - **Gagnagrunnur (migration `purchases_foreign_currency`):** `purchases.currency`, `total_orig`, `fx_rate`, `fx_date`. `total` og `purchase_items.price` eru alltaf í krónum. `receipt_scans` geymir upphæðirnar eins og þær standa á kvittuninni.
-- Prófað: vite-bygging, undef-check, skjárinn með fölsuðum svörum, og fallið í loftinu með tilbúnum texta-kvittunum (litháísk → EUR, dönsk → DKK, Bónus → ISK). ÓPRÓFAÐ: ljósmynd af erlendri kvittun og appið á síma.
+- Prófað: vite-bygging, undef-check, skjárinn með fölsuðum svörum, og fallið í loftinu með tilbúnum texta-kvittunum (litháísk → EUR, dönsk → DKK, Bónus → ISK). Virkaði á fyrstu alvöru kvittuninni 26.12.
+- **Ártal (26.12, í loftinu):** líkanið skilaði 2025 þótt það læsi strenginn „2026-12-25“. `yearFromRaw` lætur nú ártalið í strengnum ráða. Fjórar litháískar kvittanir sem voru vistaðar rangt voru leiðréttar í gagnagrunni.
 
 ## VÖRUMYND — MYND AF MÖRGUM VÖRUM (14. des 2026) — GAGNAGRUNNUR OG EDGE-FALL Í LOFTINU, FRAMENDI BÍÐUR PUSH
 - Tilefni (Sverrir): taka eina mynd af mörgum vörum og fá þær á listann (innblástur: „hópmyndaskanni“).
@@ -1416,3 +1417,5 @@ Staða 48 klst: 122 gestir, 58 úr auglýsingu: 57% <5 sek, 28% 5–15 sek, 16% 
 - Myndir á 48 af 51 ódýrum uppskriftum (src/data/recipeImages.js, Pexels, sóttar beint af images.pexels.com; „Mynd: Pexels“ á stórri mynd). Vantar: plokkfiskur, kjötsúpa, bjúgu (AI-myndir). Val: research_notes/uppskriftamyndir/. Skoðað í vafra: allar hlaðast.
 - Mæling: recipe_open, recipe_add_click.
 - Myndir líka á 52 aðrar uppskriftir (100 af 109 alls). Án myndar: plokkfiskur, kjötsúpa, bjúgu, pönnusteiktur lax, sænskar kjötbollur, saltkjöt, lambalæri, mömmukökur, hálfmánar.
+- 26.12 kvöld: 2 gestir ýttu á + Á lista en enginn staðfesti. Orsök líkleg: staðfestingarhnappur í AddToListModal neðan við skjá (80vh, 10+ hráefni). Hnappur gerður sticky + vísbending „taktu hakið af því sem þú átt“.
+- AddToListModal endurhannaður: 1) velja lista (eða stofna nýjan, nafn sjálfgefið „Matur vikunnar“; tómi sjálfvirki listinn endurnefndur), 2) hráefni. Busy-staða á hnappi. Sprettigluggi um aðgang eftir uppskrift fjarlægður, aðeins lína í gestastiku. Mæling: recipe_new_list.

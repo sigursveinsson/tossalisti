@@ -2782,6 +2782,18 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 .recipe .icon.has-img img,.recipe-hero.has-img img{width:100%;height:100%;object-fit:cover;display:block;}
 .recipe-hero.has-img{height:210px;padding:0;overflow:hidden;position:relative;background:#eee;}
 .recipe-hero .img-credit{position:absolute;right:8px;bottom:6px;font-size:10px;color:#fff;background:rgba(0,0,0,.35);padding:1px 6px;border-radius:6px;}
+.atl-lists{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+.atl-opt{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);font-size:14.5px;color:inherit;cursor:pointer;}
+.atl-opt.on{border-color:#14794f;background:#e9f7f0;}
+.atl-dot{width:16px;height:16px;border-radius:50%;border:2px solid #9aa;flex:none;}
+.atl-opt.on .atl-dot{border-color:#14794f;background:radial-gradient(#14794f 45%,transparent 50%);}
+.atl-name{flex:1;font-weight:600;}
+.atl-n{font-size:12px;color:var(--muted,#667);}
+.atl-new{border-style:dashed;}
+.atl-input{width:100%;padding:10px 12px;border:1.5px solid #14794f;border-radius:12px;font-size:15px;box-sizing:border-box;}
+.modal-sticky{position:sticky;bottom:-18px;margin:10px -16px -18px;padding:10px 16px 14px;background:var(--surface);border-top:1px solid var(--line);}
+.modal-sticky .add-recipe-btn{margin:0;width:100%;}
+.ing-hint{margin:-2px 0 8px;font-size:12.5px;color:var(--muted,#667);}
 .recipe-cta{display:flex;flex-direction:column;gap:4px;margin:4px 0 2px;padding:12px 14px;border-radius:14px;background:#e9f7f0;border:1px solid #bfe6d2;color:#0f3d2b;font-size:14px;line-height:1.4;}
 .recipe-cta>b{font-size:15.5px;}
 .recipe-price{display:inline-block;margin-top:3px;font-size:12.5px;font-weight:700;color:#14794f;background:#e9f7f0;border-radius:999px;padding:2px 9px;}

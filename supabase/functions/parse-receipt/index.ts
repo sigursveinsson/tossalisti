@@ -87,6 +87,18 @@ function fixDate(raw: unknown, today: Date): string | null {
   return null // ótraustverd — appið notar dag í dag og notandi lagfærir
 }
 
+// Líkanið skilar stundum röngu ártali þótt það lesi strenginn rétt („2026-12-25“ → 2025-12-25, 26.12.2026).
+// Standi eitt skýrt ártal í strengnum ræður það; dagur og mánuður haldast óbreyttir.
+function yearFromRaw(date: unknown, raw: unknown): unknown {
+  if (typeof date !== 'string' || typeof raw !== 'string') return date
+  const m = date.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (!m) return date
+  const full = [...new Set(raw.match(/(?<!\d)20\d{2}(?!\d)/g) || [])]
+  if (full.length === 1) return full[0] + '-' + m[2] + '-' + m[3]
+  const s = full.length ? null : raw.match(/(?<!\d)(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2})(?!\d)/)
+  return s && Number(s[1]) === Number(m[3]) && Number(s[2]) === Number(m[2]) ? '20' + s[3] + '-' + m[2] + '-' + m[3] : date
+}
+
 Deno.serve(async (req) => {
   const json = (obj: unknown, status = 200) =>
     new Response(JSON.stringify(obj), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
@@ -259,7 +271,7 @@ Deno.serve(async (req) => {
     // --- Eftirvinnsla: dagsetning, magnlínur, pörun, auðkenni ---
     function post(parsed: Record<string, any>) {
       parsed.model_date = parsed.date
-      parsed.date = fixDate(parsed.date, today)
+      parsed.date = fixDate(yearFromRaw(parsed.date, parsed.date_raw), today)
       // Erlend kvittun? Gjaldmiðill af kvittun, annars gjaldmiðill landsins, annars aukastafir í lágri samtölu.
       const country = /^[A-Z]{2}$/.test(String(parsed.country || '').toUpperCase()) ? String(parsed.country).toUpperCase() : null
       let cur = /^[A-Z]{3}$/.test(String(parsed.currency || '').toUpperCase()) ? String(parsed.currency).toUpperCase() : null

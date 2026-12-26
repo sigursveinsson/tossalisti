@@ -1120,8 +1120,15 @@ export default function App() {
   }
   const deleteRedemption = async (id) => { await store.deleteRedemption(id); await loadRedemptions(list.id) }
 
-  const confirmAddRecipe = async (recipe, listId, lines) => {
-    const target = lists.find(l => l.id === listId)
+  const confirmAddRecipe = async (recipe, pick, lines) => {
+    // pick = id á lista, eða { newName, reuseId } þegar notandinn stofnar nýjan lista
+    let listId = pick, target, created = false
+    if (pick && typeof pick === 'object') {
+      if (pick.reuseId) { await store.renameList(pick.reuseId, pick.newName); listId = pick.reuseId }
+      else { const l = await store.createList(pick.newName, 'shopping'); listId = l.id }
+      target = { name: pick.newName, items: [] }; created = true
+      landingEvent('recipe_new_list')
+    } else target = lists.find(l => l.id === listId)
     const existing = new Set((target ? target.items : []).map(i => i.name))
     const toAdd = lines.filter(n => !existing.has(n.toLowerCase()))
     if (toAdd.length) await store.addManyItems(listId, toAdd)
@@ -1131,14 +1138,14 @@ export default function App() {
     setCurrentId(listId)
     await reload(listId)
     setTab('list')
-    flash(toAdd.length
-      ? `${toAdd.length} hráefni bætt á „${target ? target.name : ''}“`
-      : 'Öll hráefni voru þegar á listanum')
+    flash(created
+      ? `Listinn „${target.name}“ er kominn með ${toAdd.length} hráefni`
+      : toAdd.length
+        ? `${toAdd.length} hráefni bætt á „${target ? target.name : ''}“`
+        : 'Öll hráefni voru þegar á listanum')
     landingEvent('recipe_added')
-    // Gestur (t.d. úr uppskriftaauglýsingu): bjóða að vista listann strax eftir fyrstu uppskrift
-    if (isAnon) {
-      try { if (!localStorage.getItem('tossa.nudge.recipe')) { localStorage.setItem('tossa.nudge.recipe', '1'); setSaveHint('items'); setTimeout(() => { landingEvent('save_shown_recipe'); setShowSaveAcct('recipe') }, 1800) } } catch {}
-    }
+    // Gestur: engin sprettigluggi (26.12.2026, ósk Sverris) — aðeins hógvær lína í gestastikunni
+    if (isAnon) setSaveHint('items')
   }
   // Opnar alltaf glugga þar sem hægt er að af-haka hráefni og velja lista.
   useEffect(() => {
