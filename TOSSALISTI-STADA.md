@@ -1438,3 +1438,24 @@ Tilefni: uppskriftaauglýsing fór í loftið án prófunar; ~100 gestir lentu �
 4. Tölur skoðaðar eftir fyrstu 10–20 gestina, ekki daginn eftir.
 5. Póstar: prufupóstur á Sverri og allir hlekkir smelltir áður en sent er á alla.
 „Parse-check: undef 0“ er EKKI prófun á flæði.
+
+## 26.12.2026 – Vikupóstur með áramótatexta (send-digest v4, deployað)
+- `ny` = 26.–31.12. og allur janúar: „Áskorun fyrir janúar: taktu mynd af hverri kvittun í einn mánuð“ (A/B/D) + grænn kassi „Nýtt í appinu: yfir 50 ódýrar uppskriftir“ (hlekkur ?uppskriftir=odyrt). C (aldrei skannað, 68 manns) leiðir með uppskriftunum, hnappur „Skoða ódýrar uppskriftir“.
+- Efnislínur: A „Desember hingað til: X kr“ · B „Nýtt ár: hvert fara peningarnir í janúar?“ · D „Nýtt ár: sjáðu hvert peningarnir fara í janúar“ · C „Á að spara í janúar? Yfir 50 ódýrar máltíðir í Tossalista“. Ekkert „hvað kostuðu jólin“.
+- Dry run: 114 viðtakendur (A 20, B 12, C 68, D 14). Prufa (4 útgáfur) send á Sverri 26.12.
+- digest_enabled = false ENN. Cron sendir sunnudaga kl. 11:00 (og 11:20 aftur) ef true. Bíður samþykkis Sverris.
+- 26.12. kvöld: Sverrir samþykkti („Senda takk“). digest_enabled = true. Fer sjálfkrafa sun. 27.12. kl. 11:00 á 114 viðtakendur; heldur áfram vikulega (janúartextar út janúar). Athuga digest_sends eftir kl. 11:20.
+
+## 26.12.2026 – „Senda mér uppskriftina í pósti“ (bíður deploy á vef + prófunar)
+- Tilefni: gestir lesa uppskriftir í 30–60 sek en 3 af 35 setja á lista, 1 skráir sig. Eldra „Minntu mig á“ (kvittanalending): 1 af 1.242.
+- App: RecipeMail í RecipesView (undir verði á uppskriftarsíðu): netfang + óhakað „ódýrar uppskriftir vikunnar“. Aðeins innbyggðar uppskriftir. Mæling: recipe_mail_open/click/ok/optin/err.
+- DB: recipe_mails + request_recipe_mail() (anon má kalla; mörk: sama uppskrift/netfang 10 mín, 5/netfang/klst, 10/gest/klst, 120 alls/klst).
+- Edge: send-recipe v2 (verify_jwt=false, x-cron-key). Efnið kemur af https://tossalisti.is/uppskriftir-gogn.json (búið til með `node research_notes/gen_recipe_mail_data.mjs`, keyra aftur þegar uppskriftir breytast). Hnappur í pósti: ?uppskrift=<id>. GET ?stop=<tóki> afskráir.
+- opt_in=true netföng má nota í vikupóst með uppskriftum (EKKI smíðað enn). Önnur netföng: aðeins þessi eini póstur.
+- 66 uppskriftir eru „af vefnum“ (Eldhússögur o.fl.) — heimild sýnd í pósti eins og í appi.
+
+## 27.12.2026 – Vikupóstur fór út kl. 11:00 (114: A 19, B 12, C 69, D 14)
+- Fyrstu 3 klst: ~10 smelltu á uppskriftahlekkinn (4 opnuðu uppskrift, 2 í 6+ mín), 0 á lista, 1 kvittun (D), 0 afskráningar.
+- ★ GALLI Í FLÆÐI: flestir sem smella úr pósti eru EKKI innskráðir í þeim vafra (póstforrit) → verða nýr gestur (auto_guest) í stað þess að lenda á eigin aðgangi. Til skoðunar: innskráningarhlekkur (magic link) í vikupósti, eins og scan-reminders notar.
+- Mæling lagfærð (bíður deploy): utm_source=email → source 'email' (var 'other'), og uppruni helst þótt slóðin sé hreinsuð (varð 'direct').
+- 27.12: send-digest v5 — hnappar í vikupósti fara í gegnum ?go=<uid.exp.hmac>&to=h|u|s (gildir 10 daga); fallið býr til magic link við smell og vísar áfram → viðtakandi lendir innskráður. B/D-hnappar opna nú skannann (?skanna=1). Ógildur tóki → venjuleg slóð. Staðfest: redirect_to leyft fyrir u og s; ógildur tóki vísar rétt. ÓSTAÐFEST: gildur hlekkur alla leið (prufa send á Sverri 27.12, 4 útgáfur). ÁHÆTTA samþykkt af Sverri: áframsendur póstur = aðgangur í 10 daga. {"check_redirect":email} prófar án þess að skila tókum.

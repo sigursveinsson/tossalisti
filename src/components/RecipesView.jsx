@@ -9,6 +9,47 @@ import Dialog from './Dialog.jsx'
 import { IconArrowLeft, IconCheck, IconLock } from '@tabler/icons-react'
 import { useBackClose } from '../lib/backstack.js'
 import { landingEvent } from '../lib/landing.js'
+import { supabase, isCloud } from '../lib/supabaseClient.js'
+import { visitorId, pageContext } from '../lib/attribution.js'
+import { IconMail } from '@tabler/icons-react'
+
+// „Senda mér uppskriftina í pósti“ (26.12.2026): aðeins netfang, enginn aðgangur. Pósturinn kemur strax með uppskriftinni
+// og hnappi sem setur hráefnin á innkaupalistann. Sérstakt (óhakað) samþykki fyrir uppskriftum vikunnar.
+function RecipeMail({ recipe, defaultEmail }) {
+  const [open, setOpen] = useState(false)
+  const [email, setEmail] = useState(() => { try { return localStorage.getItem('tossa.mailTo') || defaultEmail || '' } catch { return defaultEmail || '' } })
+  const [optin, setOptin] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [sent, setSent] = useState('')
+  if (!isCloud || recipe.custom || recipe.mine) return null   // aðeins uppskriftir Tossalista (efnið kemur af netþjóni)
+  const send = async () => {
+    const em = email.trim().toLowerCase()
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(em)) { setErr('Sláðu inn netfang.'); return }
+    setErr(''); setBusy(true); landingEvent('recipe_mail_click')
+    let source = null; try { source = pageContext().source || null } catch {}
+    const { error } = await supabase.rpc('request_recipe_mail', { p_email: em, p_recipe: recipe.id, p_optin: optin, p_visitor: visitorId(), p_source: source })
+    setBusy(false)
+    if (error) { landingEvent('recipe_mail_err'); setErr(/of margar/.test(error.message || '') ? 'Of margar beiðnir í bili. Reyndu aftur eftir smástund.' : 'Tókst ekki að senda. Reyndu aftur.'); return }
+    try { localStorage.setItem('tossa.mailTo', em) } catch {}
+    landingEvent('recipe_mail_ok'); if (optin) landingEvent('recipe_mail_optin')
+    setSent(em)
+  }
+  if (sent) return <div className="rmail rmail-ok"><IconCheck size={16} stroke={2.5} /> Uppskriftin er á leiðinni á {sent}. Athugaðu ruslpóstinn ef hún skilar sér ekki.</div>
+  if (!open) return <button className="rmail-btn" onClick={() => { setOpen(true); landingEvent('recipe_mail_open') }}><IconMail size={17} stroke={1.9} /> Senda mér uppskriftina í pósti</button>
+  return (
+    <div className="rmail">
+      <b>Fáðu uppskriftina í pósti</b>
+      <span>Hráefni og aðferð, tilbúið þegar þú ferð að elda. Enginn aðgangur nauðsynlegur.</span>
+      <div className="rmail-row">
+        <input value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="netfang@daemi.is" type="email" autoComplete="email" inputMode="email" />
+        <button onClick={send} disabled={busy}>{busy ? '…' : 'Senda'}</button>
+      </div>
+      <label className="rmail-opt"><input type="checkbox" checked={optin} onChange={e => setOptin(e.target.checked)} /><span>Senda mér líka ódýrar uppskriftir vikunnar (í mesta lagi einu sinni í viku)</span></label>
+      {err && <p className="signin-error">{err}</p>}
+    </div>
+  )
+}
 
 function StarRow({ value, count }) {
   if (!value) return <span className="stars muted">Engin einkunn enn</span>
@@ -121,6 +162,7 @@ export default function RecipesView({ initialCat = null, onAddRecipe, authorName
           </div>
         )}
         <div style={{ margin: '6px 0 2px' }}><StarRow value={a?.avg} count={a?.num} /></div>
+        <RecipeMail key={r.id} recipe={r} defaultEmail={authorName} />
 
         <div className="serv">
           <span className="serv-label">Skammtar</span>

@@ -26,6 +26,7 @@ function detect() {
     else if (isFb(utm_source)) source = 'facebook'
     else if (isIg(utm_source)) source = 'instagram'
     else if (isGg(utm_source)) source = 'google'
+    else if (utm_source === 'email') source = 'email'   // vikupóstur og uppskriftapóstur (27.12.2026: var 'other')
     else source = 'other'
   } else if (host) {
     if (isFb(host)) source = 'facebook'
@@ -76,8 +77,12 @@ export function isBot() {
   } catch { return false }
 }
 
+// Uppruni heimsóknarinnar er lesinn einu sinni: appið hreinsar utm úr slóðinni og þá varð sami gestur „direct“ í mælingum.
+let _visitSource = null
 export function pageContext() {
   const a = detect()
+  if (a.source !== 'direct' && !_visitSource) _visitSource = a.source
+  if (a.source === 'direct' && _visitSource) a.source = _visitSource
   const placement = (() => { try { const p = new URLSearchParams(location.search); const s = p.get('utm_source'), m = p.get('utm_medium'); return s && m ? s + ' · ' + m : '' } catch { return '' } })()
   const utm_content = (() => { try { return (new URLSearchParams(location.search).get('utm_content') || '').slice(0, 60) } catch { return '' } })()
   return { source: a.source, utm_campaign: a.utm_campaign || placement, utm_content, referrer: a.referrer, path: (location.pathname + (/token|code=|error/i.test(location.hash) ? '#auth' : location.hash)).slice(0, 200), visitor: visitorId() }
