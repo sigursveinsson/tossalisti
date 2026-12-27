@@ -52,6 +52,7 @@ const startOfWeekISO = () => { const d = new Date(); const day = (d.getDay() + 6
 // Kemur í veg fyrir tvöfaldan sjálfgefinn lista ef reload() keyrir tvisvar samtímis við innskráningu.
 let defaultListPromise = null
 import { ingredientLine, RECIPES } from './data/recipes.js'
+import ListMail from './components/ListMail.jsx'
 import { TEMPLATES } from './data/templates.js'
 import { suggestChorePoints, suggestChoreEmoji } from './data/chores.js'
 import { makeEmojiImage } from './lib/img.js'
@@ -207,6 +208,8 @@ export default function App() {
   const [inviteJoined, setInviteJoined] = useState(null) // { list, by } — borði eftir að boð var þegið
   // Gestir úr auglýsingu (sjálfvirkur prufuaðgangur): enginn velkomuskjár — beint inn á innkaupalista með „Hvað vantar?“
   const [quickStart, setQuickStart] = useState(false)
+  // „Sendu mér listann“: aðgangur varð til með netfangi einu; nafn og litur eru ekki spurð fyrr en í næstu heimsókn
+  const [deferProfile, setDeferProfile] = useState(() => { try { return !!sessionStorage.getItem('tossa.deferProfile') } catch { return false } })
   const [showSaveAcct, setShowSaveAcct] = useState(false) // false | true | 'receipt' | 'items'
   // Biðja gest um að vista aðganginn rétt eftir að eitthvað gott gerist (einu sinni fyrir hvert tilefni).
   const nudgeSave = (reason) => {
@@ -1161,7 +1164,24 @@ export default function App() {
       setWelcomeDone(true); setQuickStart(true)
     })().catch(() => {})
   }, [isAnon, welcomeDone, loading, lists.length])
-  const addRecipe = (recipe, servings) => { landingEvent('recipe_add_click'); setPendingRecipe({ recipe, servings }) }
+  // 27.12.2026: einn smellur. Með listavali kláruðu 3 af 15 sem smelltu; án þess 3 af 5. Glugginn (velja lista, af-haka hráefni)
+  // birtist nú aðeins þeim sem eiga tvo eða fleiri raunverulega innkaupalista. Tómir sjálfgefnir listar teljast ekki með.
+  const addingRecipe = useRef(false)
+  const addRecipe = async (recipe, servings) => {
+    landingEvent('recipe_add_click')
+    const shop = lists.filter(l => !l.type || l.type === 'shopping')
+    const real = shop.filter(l => !(['Innkaupalisti', 'Vikuinnkaup', 'Nýr listi'].includes(l.name) && !(l.items || []).length))
+    if (real.length >= 2) { setPendingRecipe({ recipe, servings }); return }
+    if (addingRecipe.current) return
+    addingRecipe.current = true
+    try {
+      const t = real[0] || shop[0]
+      const lines = recipe.ingredients.map(ing => ingredientLine(ing, (servings || recipe.serves) / recipe.serves))
+      landingEvent('recipe_add_direct')
+      await confirmAddRecipe(recipe, t ? t.id : { newName: 'Innkaupalisti', reuseId: null }, lines)
+    } catch (e) { flash('Tókst ekki að setja á listann. Reyndu aftur.') }
+    finally { addingRecipe.current = false }
+  }
   // Krónuuppskrift → innkaupalisti: hver vara með mynd, vörunúmeri, verði og magni (sleppir því sem er þegar á listanum)
   const addKronanToList = async (listId, products) => {
     const l = lists.find(x => x.id === listId)
@@ -1300,7 +1320,7 @@ export default function App() {
     : null
   const withBar = (el) => brandBar ? <>{brandBar}{el}</> : el
   // Gestir (prufa án skráningar) sleppa nafni/lit — sá skjár kemur þegar aðgangur er vistaður.
-  if (isCloud && session && !isAnon && profileLoaded && (!profile || !profile.name)) {
+  if (isCloud && session && !isAnon && profileLoaded && (!profile || !profile.name) && !deferProfile) {
     return withBar(<ProfileSetup initial={profile?.name ? profile : { ...(profile || {}), name: ((session?.user?.user_metadata?.full_name || session?.user?.user_metadata?.name || '').split(' ')[0]) }} onSave={saveProfile} />)
   }
   if (isCloud && session && !isAnon && profileLoaded && profile && profile.name && !profile.consent_at) {
@@ -1484,7 +1504,7 @@ export default function App() {
             ? <GriptuTab refreshKey={griptuRefresh} points={myRewards?.balance || 0} onScan={() => { setReceiptListId(list.id); setShowReceipt(true) }} onOpenRewards={() => setShowRewards(true)} onAdd={griptuAdd} onList={griptuInList} />
             : tab === 'spending' && isShopping
               ? <BudgetView purchases={purchases} members={budgetPeople} currentUserId={myId} customCats={customCats} onAddCategory={addCategory} onDeleteCategory={deleteCategory} onSave={addExpense} onUpdate={updatePurchase} onDelete={deletePurchase} onSetCategory={setPurchaseCat} onSetItemCategory={setItemCat} onSetItemsCategory={setItemsCat} onOpenReceipts={() => setShowReceipts(true)} onScanReceipt={() => { setReceiptListId(null); setShowReceipt(true) }} />
-              : <ListView isGuest={!!isAnon} items={list.items} listId={list.id} listType={list.type} members={people} kids={kids} completions={completions} rewards={rewards} redemptions={redemptions} currentUserId={myId} catalog={catalog} genericImgs={genericImgs} oftenSignal={oftenSignal} voiceSignal={voiceSignal} voiceNow={voiceNow} quickStart={quickStart} onClearChecked={clearChecked} onScanReceipt={() => { setReceiptListId(list.id); setShowReceipt(true) }} kronanEnabled={kronanOn} onCatalog={saveToCatalog} onCatalogLookup={catalogLookup} onSetQty={setQty} onAdd={addItem} onToggle={toggleItem} onRemove={removeItem} onAssign={assignItem} onSetPoints={setPoints} onSetRecurrence={setRecurrence} onSetReminder={setReminder} onSetReminderFull={setReminderFull} adsEnabled={adsEnabled} bannerEnabled={bannerEnabled} onSetItemImage={setItemImage} onAddSchedule={addSchedule} onNewWeek={newWeek} onCreateKid={createKid} onUpdateKid={updateKid} onDeleteKid={deleteKid} onCreateReward={createReward} onUpdateReward={updateReward} onDeleteReward={deleteReward} onRedeemReward={redeemReward} onDeleteRedemption={deleteRedemption} onRecategorize={recategorize} onSetDue={setDue} onSetWeekday={setWeekday} onSetTime={setTime} rewardProducts={rewardCatalog} isAdmin={isAdmin} />}
+              : <>{isShopping && <ListMail isAnon={!!isAnon} listId={list.id} count={(list.items || []).length} onAccount={() => setDeferProfile(true)} />}<ListView isGuest={!!isAnon} items={list.items} listId={list.id} listType={list.type} members={people} kids={kids} completions={completions} rewards={rewards} redemptions={redemptions} currentUserId={myId} catalog={catalog} genericImgs={genericImgs} oftenSignal={oftenSignal} voiceSignal={voiceSignal} voiceNow={voiceNow} quickStart={quickStart} onClearChecked={clearChecked} onScanReceipt={() => { setReceiptListId(list.id); setShowReceipt(true) }} kronanEnabled={kronanOn} onCatalog={saveToCatalog} onCatalogLookup={catalogLookup} onSetQty={setQty} onAdd={addItem} onToggle={toggleItem} onRemove={removeItem} onAssign={assignItem} onSetPoints={setPoints} onSetRecurrence={setRecurrence} onSetReminder={setReminder} onSetReminderFull={setReminderFull} adsEnabled={adsEnabled} bannerEnabled={bannerEnabled} onSetItemImage={setItemImage} onAddSchedule={addSchedule} onNewWeek={newWeek} onCreateKid={createKid} onUpdateKid={updateKid} onDeleteKid={deleteKid} onCreateReward={createReward} onUpdateReward={updateReward} onDeleteReward={deleteReward} onRedeemReward={redeemReward} onDeleteRedemption={deleteRedemption} onRecategorize={recategorize} onSetDue={setDue} onSetWeekday={setWeekday} onSetTime={setTime} rewardProducts={rewardCatalog} isAdmin={isAdmin} /></>}
       </div>
 
       {showLists && (
