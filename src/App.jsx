@@ -635,6 +635,8 @@ export default function App() {
         clearInvite()
         window.history.replaceState({}, '', window.location.pathname)
         const pv = await preview
+        // 28.12.2026: „örugg endurheimt“ (HASH0 → heim) keyrði stundum EFTIR setView('list') hér og boðsgesturinn lenti á heimaskjá.
+        restoredRef.current = true
         await reload(listId)
         // Beint inn á listann sem boðið var á (áður: endaði á heimaskjá og þurfti að leita að listanum)
         setCurrentId(listId); setTab('list'); setView('list'); setShowLists(false)

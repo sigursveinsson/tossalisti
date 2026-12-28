@@ -45,9 +45,9 @@ export default function ListMail({ isAnon, listId, count, onAccount, shared = fa
   return (
     <div className="lmail">
       <button className="lmail-x" onClick={() => { try { localStorage.setItem('tossa.listMailHide', '1') } catch {} landingEvent('list_mail_hide'); setHidden(true) }} aria-label="Loka"><IconX size={16} stroke={2} /></button>
-      <b><IconMail size={17} stroke={2} /> {shared ? (sharedBy ? 'Haltu listanum með ' + sharedBy : 'Haltu listanum') : 'Taktu listann með í búðina'}</b>
+      <b><IconMail size={17} stroke={2} /> {shared ? 'Haltu listanum' : 'Taktu listann með í búðina'}</b>
       <span>{shared
-        ? 'Þú ert gestur í þessum glugga. Sláðu inn netfang og við sendum þér hlekk, þá finnurðu listann aftur' + (sharedBy ? ' og sérð þegar ' + sharedBy + ' bætir á hann.' : ' og sérð þegar aðrir bæta á hann.')
+        ? (sharedBy ? sharedBy + ' deildi listanum með þér, en þú' : 'Þú') + ' ert gestur í þessum glugga. Sláðu inn netfang og við sendum þér hlekk, þá finnurðu listann aftur' + (sharedBy ? ' og sérð þegar ' + sharedBy + ' bætir á hann.' : ' og sérð þegar aðrir bæta á hann.')
         : 'Listinn er bara til í þessum glugga. Sláðu inn netfang og við sendum þér hann, þá bíður hann þín í símanum.'}</span>
       <div className="rmail-row">
         <input value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="netfang@daemi.is" type="email" autoComplete="email" inputMode="email" />
