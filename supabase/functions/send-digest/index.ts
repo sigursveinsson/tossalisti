@@ -47,9 +47,9 @@ function shell(inner: string, unsub: string, href: string, btn: string) {
 
 // Hlekkir í póstinum (27.12.2026): viðtakandinn er sjaldnast innskráður í vafra póstforritsins og varð „nýr gestur“ við smell.
 // Nú fer smellurinn í gegnum þetta fall (?go=), sem býr til innskráningarhlekk Á ÞEIRRI STUNDU og vísar áfram → lendir á eigin aðgangi.
-// Tókinn er undirritaður (HMAC) og gildir í 10 daga. to: h = heim/bókhald · u = ódýrar uppskriftir · s = skanninn.
-type Mk = (to: 'h' | 'u' | 's', campaign: string) => string
-const DEST: Record<string, string> = { h: '', u: 'uppskriftir=odyrt&', s: 'skanna=1&' }
+// Tókinn er undirritaður (HMAC) og gildir í 10 daga. to: h = heim/bókhald · u = ódýrar uppskriftir · s = skanninn · b = bjóða í heimilið.
+type Mk = (to: 'h' | 'u' | 's' | 'b', campaign: string) => string
+const DEST: Record<string, string> = { h: '', u: 'uppskriftir=odyrt&', s: 'skanna=1&', b: 'heimili=1&' }
 const plain: Mk = (to, c) => `${APP}/?${DEST[to]}utm_source=email&utm_campaign=${c}`
 const b64u = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 async function sign(msg: string) {
@@ -67,6 +67,10 @@ function build(st: any, unsub: string, mk: Mk = plain) {
   // Áramót og janúar (27.12.2026–31.1.): „skannaðu allt í janúar“ + ódýrar uppskriftir. Ekkert „hvað kostuðu jólin“ (ákvörðun 24.12.).
   const ny = (dec && now.getUTCDate() >= 26) || now.getUTCMonth() === 0
   const UPP = `<p style="margin:14px 0 4px;padding:12px 14px;background:#e9f7f0;border-radius:10px"><b>Nýtt í appinu:</b> yfir 50 ódýrar uppskriftir fyrir fjóra, flestar undir 2.500 kr. Þú velur rétt og hráefnin fara beint á innkaupalistann. <a href="${mk('u', 'vikuyfirlit-uppskriftir')}" style="color:#14794f;font-weight:700">Skoða ódýrar uppskriftir</a></p>`
+  // Heimilisboð (28.12.2026): þeir sem hafa skannað 2+ kvittanir en eru einir í heimili fá boðshvatningu í stað uppskriftakassans.
+  const HEIM = `<p style="margin:14px 0 4px;padding:12px 14px;background:#fff8e6;border-radius:10px"><b>Kaupir einhver annar líka inn fyrir heimilið?</b> Þá vantar þær kvittanir í bókhaldið. Bjóddu í heimilið og þið sjáið útgjöldin saman. <a href="${mk('b', 'vikuyfirlit-heimili')}" style="color:#8a5a00;font-weight:700">Bjóða í heimilið</a></p>`
+  const inviteBox = st.alone === true && Number(st.ever) >= 2
+  const EXTRA = inviteBox ? HEIM : (ny ? UPP : '')
   const ASK = 'Áskorun fyrir janúar: taktu mynd af hverri kvittun í einn mánuð.'
   // D (24.12.2026): aðeins EIN kvittun frá upphafi. Gögnin: 47 af 68 sem skönnuðu einu sinni eru öll óvirk, en 2/3 þeirra
   // sem skanna á 5+ dögum halda áfram. Markmið: fá aðra og þriðju kvittunina.
@@ -99,7 +103,7 @@ ${ny ? `<p style="margin:0 0 12px"><b>${ASK}</b> Þá sérðu svart á hvítu hv
 ${week}
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${rows}</table>
 ${store}
-<p style="margin:14px 0 0">${tip}</p>${ny ? UPP : ''}`
+<p style="margin:14px 0 0">${tip}</p>${EXTRA}`
     return { variant: 'A', subject: `${Mon} hingað til: ${kr(st.month_total)}`, html: shell(inner, unsub, mk('h', 'vikuyfirlit-a'), 'Opna heimilisbókhaldið') }
   }
   if (st.ever > 0) {
@@ -107,10 +111,10 @@ ${store}
       ? `<p style="margin:0 0 10px">Hæ,</p>
 <p style="margin:0 0 12px">Margir setja sér fjárhagsleg markmið um áramót. Fyrsta skrefið er að vita hvert peningarnir fara núna.</p>
 <p style="margin:0 0 12px"><b>${ASK}</b> Tossalisti les vörurnar, flokkar þær og leggur saman. Engar tölur slegnar inn.</p>
-<p style="margin:0 0 4px"><b>Ábending:</b> kvittanir sem koma í tölvupósti geturðu áframsent á kvittananetfangið þitt í appinu.</p>${UPP}`
+<p style="margin:0 0 4px"><b>Ábending:</b> kvittanir sem koma í tölvupósti geturðu áframsent á kvittananetfangið þitt í appinu.</p>${EXTRA}`
       : `<p style="margin:0 0 10px">Hæ,</p>
 <p style="margin:0 0 12px">Þú hefur ekki skannað kvittun í ${mon}. Taktu mynd af næstu kvittun og sjáðu strax hvert peningarnir fara í mánuðinum. Engar tölur slegnar inn.</p>
-<p style="margin:0 0 4px"><b>Ábending:</b> kvittanir sem koma í tölvupósti geturðu áframsent á kvittananetfangið þitt í appinu.</p>`
+<p style="margin:0 0 4px"><b>Ábending:</b> kvittanir sem koma í tölvupósti geturðu áframsent á kvittananetfangið þitt í appinu.</p>${inviteBox ? HEIM : ''}`
     return { variant: 'B', subject: ny ? 'Nýtt ár: hvert fara peningarnir í janúar?' : `Hvert fara peningarnir í ${mon}?`, html: shell(inner, unsub, mk('s', 'vikuyfirlit-b'), 'Skanna kvittun') }
   }
   if (ny) {
@@ -189,8 +193,9 @@ Deno.serve(async (req) => {
     const sr = await fetch(SB + '/rest/v1/notification_settings?user_id=eq.' + u.id + '&select=unsub_token', { headers: H })
     const unsub = (sr.ok ? (await sr.json())?.[0]?.unsub_token : null) || '00000000-0000-0000-0000-000000000000'
     const out: any[] = []
-    const variants = body.all_variants ? [{ month_count: 0, ever: 2 }, { month_count: 0, ever: 0 }, { month_count: 1, month_total: 8450, ever: 1 }] : []
+    const variants = body.all_variants ? [{ month_count: 0, ever: 2, alone: !!body.alone }, { month_count: 0, ever: 0 }, { month_count: 1, month_total: 8450, ever: 1 }] : []
     const st = await rpc('digest_stats', { p_user: u.id })
+    if (st) st.alone = body.alone !== undefined ? !!body.alone : (await rpc('digest_alone', { p_user: u.id })) === true
     const mk = await linker(u.id)
     for (const s of [st, ...variants]) { const m = build(s, unsub, mk); out.push({ v: m.variant, id: await send(u.email, { subject: '[PRUFA] ' + m.subject, html: m.html }, unsub) }) }
     return json({ ok: true, test: out })
@@ -199,8 +204,9 @@ Deno.serve(async (req) => {
   const recips: any[] = (await rpc('digest_recipients', { p_week_key: weekKey, p_limit: 500 })) || []
   if (body.dry) {
     const tally: Record<string, number> = {}
-    for (const r of recips) { const st = await rpc('digest_stats', { p_user: r.user_id }); const v = build(st, '').variant; tally[v] = (tally[v] || 0) + 1 }
-    return json({ ok: true, dry: true, recipients: recips.length, tally })
+    let inv = 0
+    for (const r of recips) { const st = await rpc('digest_stats', { p_user: r.user_id }); if (st && Number(st.ever) >= 2 && (await rpc('digest_alone', { p_user: r.user_id })) === true) inv++; const v = build(st, '').variant; tally[v] = (tally[v] || 0) + 1 }
+    return json({ ok: true, dry: true, recipients: recips.length, tally, invite_box: inv })
   }
   const er = await fetch(SB + '/rest/v1/app_settings?key=eq.digest_enabled&select=value', { headers: H })
   const en = er.ok ? (await er.json())?.[0]?.value : null
@@ -210,6 +216,7 @@ Deno.serve(async (req) => {
   for (const r of recips) {
     const st = await rpc('digest_stats', { p_user: r.user_id })
     if (!st) { failed++; continue }
+    st.alone = (await rpc('digest_alone', { p_user: r.user_id })) === true
     const unsub = String(r.unsub_token)
     const m = build(st, unsub, await linker(r.user_id))
     const id = await send(r.email, m, unsub)

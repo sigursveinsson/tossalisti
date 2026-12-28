@@ -35,6 +35,8 @@ import { useBackClose, whenHistoryIdle } from './lib/backstack.js'
 import { captureAttribution, getAttribution, pageContext, isBot, visitorId } from './lib/attribution.js'
 
 captureAttribution()
+// Skráir atburð þegar spjald birtist (án þess að bæta krók í App, sem er með snemmbúin return)
+function EventOnMount({ ev }) { useEffect(() => { landingEvent(ev) }, []); return null }
 let inviteSettled = false // boð þegið eða hafnað — eftir það má búa til sjálfgefinn lista
 const INVITE_TOKEN = pendingInvite() // úr slóð eða geymt (lifir af Google-innskráningu og staðfestingarpóst)
 // ?uppskrift=<id> (af uppskriftasíðum tossalisti.is/uppskriftir/…): opnar „Setja á listann“ með hráefnunum
@@ -322,7 +324,11 @@ export default function App() {
   const loadPurchases = () => store.getPurchases().then(setPurchases).catch(() => setPurchases([]))
   // HEIMILI: heimilislistar sem ég er á og fólkið í þeim (nöfn fyrir „hver keypti“ í bókhaldinu)
   const [household, setHousehold] = useState([])
-  const loadHousehold = () => store.myHousehold().then(h => setHousehold(Array.isArray(h) ? h : [])).catch(() => setHousehold([]))
+  const [houseLoaded, setHouseLoaded] = useState(false)
+  const loadHousehold = () => store.myHousehold().then(h => { setHousehold(Array.isArray(h) ? h : []); setHouseLoaded(true) }).catch(() => setHousehold([]))
+  // Boðshvatning (28.12.2026): spjald eftir aðra kvittun hjá þeim sem eru einir í heimili. × felur til frambúðar, smellur í 7 daga.
+  const [houseNudgeOff, setHouseNudgeOff] = useState(() => { try { return Number(localStorage.getItem('tossa.houseNudgeOff') || 0) > Date.now() } catch { return false } })
+  const hideHouseNudge = (days) => { try { localStorage.setItem('tossa.houseNudgeOff', String(Date.now() + days * 864e5)) } catch {} ; setHouseNudgeOff(true) }
   const [houseAsk, setHouseAsk] = useState(null) // { listId, list, by } — spurt eftir að gengið er í heimili: viltu deila kvittunum?
   useEffect(() => {
     if (isCloud && !session) return
@@ -585,6 +591,17 @@ export default function App() {
       openShare(known ? { ...known, is_household: true } : { id, name: (myHouse && myHouse.name) || 'Heimilið', owner: (myHouse && myHouse.owner) || myId, is_household: true, type: 'shopping' })
     } catch (e) { flash(e?.message || 'Ekki tókst að stofna heimili', { warn: true }) }
   }
+  // ?heimili=1 úr vikuyfirlitinu: opna boðsgluggann þegar listarnir eru komnir
+  const openHouseDone = useRef(false)
+  useEffect(() => {
+    if (!isCloud || !session || session.user?.is_anonymous || !lists.length || openHouseDone.current) return
+    let go = false
+    try { go = !!localStorage.getItem('tossa.openHouse'); if (go) localStorage.removeItem('tossa.openHouse') } catch {}
+    if (!go) return
+    openHouseDone.current = true
+    landingEvent('house_mail_open')
+    startHousehold()
+  }, [session, lists.length])
   const answerHouseAsk = async (yes) => {
     const a = houseAsk; setHouseAsk(null)
     if (!a) return
@@ -1393,6 +1410,9 @@ export default function App() {
   // Sýnidæmi fyrir kynningar (21.12.2026): stjórnandi sér tilboð ÓJ&K í Gríptu. Slökkva: localStorage tossa.griptuDemo = 'off'
   setOffersDemo(isAdmin ? 'ojk' : null)
   const isShopping = list?.type === 'shopping'
+  const showHouseNudge = !!(isCloud && session && !isAnon && houseLoaded && !houseNudgeOff && !houseAsk && (showHome || showBudget)
+    && purchases.filter(p => p.user_id === myId).length >= 2
+    && !household.some(h => (h.members || []).some(m => !m.me)))
   // Listi sem annar á og mér var boðið á: vörurnar sjást efst og „vistaðu aðganginn“ kemur neðan við þær
   const sharedToMe = !!(isCloud && list && list.owner && myId && list.owner !== myId)
   let invitedBy = ''
@@ -1531,6 +1551,15 @@ export default function App() {
         )}
       </div>
       <div className="body">
+        {showHouseNudge && (
+          <div className="lmail hnudge">
+            <EventOnMount ev="house_nudge_shown" />
+            <button className="lmail-x" style={{ fontSize: 20, lineHeight: 1 }} onClick={() => { landingEvent('house_nudge_hide'); hideHouseNudge(3650) }} aria-label="Loka">×</button>
+            <b>Kaupir einhver annar líka inn fyrir heimilið?</b>
+            <span>Þá vantar þær kvittanir í bókhaldið. Bjóddu í heimilið og þið sjáið útgjöldin saman.</span>
+            <button className="hnudge-go" onClick={() => { landingEvent('house_nudge_click'); hideHouseNudge(7); startHousehold() }}>Bjóða í heimilið</button>
+          </div>
+        )}
         {showHome
           ? <HomeView name={profile?.name || (session?.user?.email || '').split('@')[0]} summary={homeSum} lists={lists} purchases={purchases} onOpenList={switchList} onOpenSpending={goBudget} canInstall={!!installPrompt} onInstall={doInstall} onOpenReminders={() => setShowNotif(true)} adsEnabled={adsEnabled} bannerEnabled={bannerEnabled} hasSharedList={hasShared} onInvite={inviteHousehold} onHousehold={startHousehold} household={myHouse} tkDemo={null} onOpenTk={null} mailCard={isCloud && !!session && !isAnon} cashback={myRewards?.balance || 0} onOpenRewards={isAnon ? null : () => setShowRewards(true)} onOpenGriptu={inGriptu ? () => setShowGriptuHome(true) : null} onGriptuQuick={isAdmin ? () => setShowGriptuHome(true) : null} onOpenRecipes={async (cat) => { let t = lists.find(l => l.id === currentId && l.type === 'shopping') || lists.find(l => l.type === 'shopping'); if (!t) { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } setRecipeCat(cat || null); switchList(t.id); setTab('recipes'); landingEvent(cat ? 'home_recipes_cheap' : 'home_recipes', { once: false }) }} onOpenRestock={() => { const t = lists.find(l => l.id === currentId && l.type === 'shopping') || lists.find(l => l.type === 'shopping'); if (t) switchList(t.id) }} rewardsEnabled={rewardsEnabled} inPilot={inPilot} onScanReceipt={() => { setReceiptListId(null); setShowReceipt(true) }} onOpenReceipts={() => setShowReceipts(true)} wallet={wallet} onOpenWallet={isCloud ? () => setShowWallet(true) : null} staples={staples} onOpenMyList={isCloud ? async () => { let t = lists.find(l => l.id === currentId && l.type === 'shopping') || lists.find(l => l.type === 'shopping'); if (!t) { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } switchList(t.id); setOftenSignal(Date.now()) } : null} onAddStaples={async (names) => { let t = null; for (const n of names) t = await addToShopping(n); flash(names.length + (names.length === 1 ? ' vara sett' : ' vörur settar') + ' á „' + ((t && t.name) || 'innkaupalistann') + '“') }} onDemoReceipt={() => { setReceiptListId(null); setDemoReceipt(true); setShowReceipt(true) }} onNewList={async () => { const names = new Set(lists.map(l => l.name)); let nm = 'Nýr listi', k = 2; while (names.has(nm)) nm = 'Nýr listi ' + (k++); const l = await store.createList(nm, 'shopping'); await reload(l.id); setQuickStart(true); switchList(l.id) }} voiceListName={voiceList ? voiceList.name : ''} watchCount={lists.reduce((n, l) => n + (l.items || []).filter(i => i.watch_id && !i.checked).length, 0)} onWatch={isCloud && session ? async () => { landingEvent('watch_open', { once: false }); let l = lists.find(x => x.type === 'watch'); if (!l) { l = await store.createList('Kaupa seinna', 'watch'); await reload(l.id) } switchList(l.id) } : null} hasWish={lists.some(l => l.type === 'wish')} onWish={isCloud && session ? async () => { landingEvent('wish_open', { once: false }); let l = lists.find(x => x.type === 'wish'); if (!l) { l = await store.createList('Óskalistinn minn', 'wish'); await reload(l.id) } switchList(l.id) } : null} inboxUnread={inboxUnread} inboxLatest={inboxUnread ? (inbox.msgs[0] || {}).title : ''} onOpenInbox={isCloud && session ? () => { landingEvent('inbox_open', { once: false }); setShowInbox(true) } : null} onVoice={canRecord() ? async () => { primeAudio(); try { localStorage.setItem('tossa.voiceUsed', '1') } catch {} let t = voiceList; if (!t) { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } switchList(t.id); setVoiceNow(Date.now()) } : null} onCreateList={async () => { setQuickStart(true); const ex = lists.find(l => l.type === 'shopping'); if (ex) { switchList(ex.id); return } const l = await store.createList('Innkaupalisti', 'shopping'); await reload(l.id); switchList(l.id) }} />
           : showBudget

@@ -2377,6 +2377,8 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 .invite-joined{display:flex;align-items:flex-start;gap:10px;background:#e3f4ea;color:#0f5132;font-size:13.5px;line-height:1.4;padding:10px 14px;}
 .invite-joined span{flex:1;}
 .invite-joined a{color:inherit;}
+.hnudge{margin:0 0 14px;}
+.hnudge .hnudge-go{align-self:flex-start;margin-top:4px;border:none;border-radius:10px;background:#f5a623;color:#15315e;font-weight:700;font-size:14.5px;padding:10px 16px;}
 .invite-joined .ij-name{display:flex;gap:6px;margin-top:8px;}
 .invite-joined .ij-name input{flex:1;min-width:0;border:1.5px solid #b7dcc5;border-radius:10px;padding:8px 10px;font-size:16px;background:#fff;color:#0f3d2b;}
 .invite-joined .ij-name button{background:#0f5132;color:#fff;border-radius:10px;font-size:14px;font-weight:600;padding:0 14px;line-height:1;}

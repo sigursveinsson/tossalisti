@@ -1487,3 +1487,11 @@ Tilefni: uppskriftaauglýsing fór í loftið án prófunar; ~100 gestir lentu �
 - Fylgjast með: skráningar á 100 gesti (viðmið 2,3 frá 1.–7.12.).
 - 28.12 ~kl. 11:20: Instagram bætt við „Kvittun rödd“ auglýsingahópinn (fréttaveita, Stories, Reels, Explore). Dagsfé 3.000 kr. og aldur 25–55 óbreytt, lok 31.12. Samanburður við 1.–7.12. (aðeins FB) er því ekki lengur alveg hreinn.
 - 28.12 TILGÁTA Sverris: kvittanaauglýsingin („hvert fóru peningarnir í þessum mánuði?“) virkar best síðustu daga mánaðar. Skráð í laerdomar.md með prófunaráætlun (28.–31.12 nú; 26.–31.1 á móti 1.–6.2).
+
+## 28.12.2026 — Heimilisboð: móttökuflæði lagað + boðshvatning
+- **Próf sem nýr gestur (375px) á boðshlekk:** virkar tæknilega, en kvittanaspurning kom yfir allan skjáinn á undan listanum, vörurnar sáust ekki án skruns, gula spjaldið sagði ranglega „Listinn er bara til í þessum glugga“ og tilkynningin til þess sem bauð var nafnlaus.
+- **Lagað (framendi, bíður útkeyrslu og endurprófs):** kvittanaspurning geymd (`tossa.houseAskPending`) og spurt 12 s eftir að viðkomandi á eigin kvittun · `ListView itemsFirst/footer`: vörur efst á lista sem manni var boðið á · `ListMail shared/sharedBy`: „Haltu listanum með X“ · nafnareitur í græna borðanum (`invite_set_name`).
+- **Gagnagrunnur (komið inn):** `inbox_messages.actor`, `accept_invite` skráir actor, `invite_set_name(p_name)`, `request_list_mail` leyfir meðlimi (ekki aðeins eiganda), `digest_alone(p_user)`.
+- **Boðshvatning í appi:** spjald efst á Heim/Bókhaldi hjá skráðum með 2+ eigin kvittanir og engan annan í heimili. × felur til frambúðar, smellur í 7 daga. Atburðir: `house_nudge_shown/click/hide`, `house_mail_open`, `house_ask_shown`, `invite_named`, `list_mail_shown_invite`, `list_mail_ok_invite`.
+- **Vikuyfirlit (send-digest v6):** þeir sem eru einir í heimili með 2+ kvittanir (28 af 114 í þurrkeyrslu) fá gulan kassa „Kaupir einhver annar líka inn fyrir heimilið?“ í stað uppskriftakassans (A og B). Hlekkur `to=b` → `?heimili=1` → boðsglugginn opnast. `check_redirect` fyrir `b`: same=true. Prufupóstar sendir á Sverri 28.12.
+- **Óprófað:** allt framendaflæðið eftir útkeyrslu; hnappurinn „Stofna heimili“ og `?heimili=1` þurfa innskráðan notanda (Sverrir í síma).

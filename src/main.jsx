@@ -24,6 +24,13 @@ try {
     const rest = q.toString()
     window.history.replaceState(window.history.state, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash)
   }
+  // ?heimili=1 (hlekkur í vikuyfirliti): boðsglugginn fyrir heimilið opnast um leið og notandinn er kominn inn
+  if (q.has('heimili')) {
+    localStorage.setItem('tossa.openHouse', '1')
+    q.delete('heimili')
+    const rest = q.toString()
+    window.history.replaceState(window.history.state, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash)
+  }
 } catch {}
 // Nýir gestir af Facebook/Instagram sem lenda á forsíðunni fá lendingarsíðuna í stað appsins.
 // Ekki: boðs-/uppskriftahlekkir, tæki sem hefur skráð sig inn eða er með virka setu (líka gestasetu),
