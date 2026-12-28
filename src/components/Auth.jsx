@@ -87,12 +87,12 @@ async function convertGuest(email, password, offers) {
   return 'confirm'
 }
 
-// Myndrænt yfirlit á forsíðunni: hvað appið gerir, í þeirri röð sem fólk notar það
+// Myndrænt yfirlit á forsíðunni: hvað appið gerir. 28.12.2026: kvittunin fremst (aðalerindið og það sem fyrirsögnin lofar), listinn á eftir.
 const SHOTS = [
-  { src: '/postur/rodd.png', title: 'Segðu hvað vantar', text: 'Listinn verður til sjálfur' },
-  { src: '/postur/listi.png', title: 'Einn listi fyrir heimilið', text: 'Allir sjá hann og haka við í búðinni' },
-  { src: '/postur/kvittun.png', title: 'Taktu mynd af kvittuninni', text: 'Appið les vörurnar og flokkar útgjöldin' },
+  { src: '/postur/kvittun.png', title: 'Taktu mynd af kvittuninni', text: 'Appið les vörurnar og sýnir hvert peningarnir fara' },
   { src: '/postur/abyrgd.png', title: 'Kvittanir og ábyrgðir', text: 'Áminning áður en skilafrestur rennur út' },
+  { src: '/postur/listi.png', title: 'Einn listi fyrir heimilið', text: 'Allir sjá hann og haka við í búðinni' },
+  { src: '/postur/rodd.png', title: 'Segðu hvað vantar', text: 'Listinn verður til sjálfur' },
   { src: '/postur/uppskrift.png', title: 'Uppskrift beint á listann', text: 'Hráefnin með einum smelli' },
 ]
 
@@ -227,6 +227,7 @@ export default function Auth() {
         </div>
       )}
 
+      <p className="features-head shots-head">Svona virkar Tossalisti</p>
       <div className="shots" aria-label="Svona virkar Tossalisti">
         {SHOTS.map((sh, i) => (
           <figure className="shot" key={i}>
