@@ -61,8 +61,8 @@ export default function InstallGuide({ canPrompt, onPrompt, onClose, isAnon = fa
         ) : (
           <ol className="ig-steps">
             <Step n="1">Ýttu á <b>valmyndina</b> <IconDotsVertical size={17} stroke={2} className="ig-ico" /> efst til hægri í vafranum.</Step>
-            <Step n="2">Veldu <b>„Setja upp forrit“</b> eða <b>„Bæta á heimaskjá“</b>.</Step>
-            <Step n="3">Staðfestu. Tossalisti er nú á heimaskjánum.</Step>
+            <Step n="2">Veldu <b>„Setja upp og búa til flýtileið“</b>. Í eldri útgáfum heitir það „Bæta á heimaskjá“ eða „Setja upp forrit“.</Step>
+            <Step n="3">Veldu <b>Setja upp</b> og staðfestu. Tossalisti er nú á heimaskjánum.</Step>
           </ol>
         ))}
         {(plat === 'inapp_ios' || plat === 'inapp_android') && (
