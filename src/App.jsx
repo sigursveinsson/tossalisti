@@ -627,10 +627,40 @@ export default function App() {
         landingEvent('invite_joined')
         // Heimili: listinn deilist strax, en kvittanir AÐEINS ef viðkomandi segir já (spurt einu sinni, má breyta í Deila-glugganum)
         loadHousehold()
-        if (pv && pv.household) setHouseAsk({ listId, list: pv.list || '', by: pv.by || '' })
+        // 28.12.2026: spurningin kom yfir allan skjáinn áður en gesturinn sá listann. Nú geymd og spurt þegar viðkomandi á kvittun (sjá houseAskPending).
+        try {
+          localStorage.setItem('tossa.invited', JSON.stringify({ listId, by: (pv && pv.by) || '' }))
+          if (pv && pv.household) localStorage.setItem('tossa.houseAskPending', JSON.stringify({ listId, list: pv.list || '', by: pv.by || '' }))
+        } catch {}
       })
       .catch((e) => { inviteSettled = true; clearInvite(); reload(); landingEvent('invite_fail'); flash('Boðið gildir ekki lengur: ' + (e.message || ''), { warn: true }) })
   }, [session])
+
+  // Heimilisboð: „Deila kvittunum?“ er spurt þegar viðkomandi á sjálfur kvittun (nýr gestur: eftir fyrstu skönnun), ekki við inngöngu
+  useEffect(() => {
+    if (!isCloud || !session || houseAsk) return
+    let p = null
+    try { p = JSON.parse(localStorage.getItem('tossa.houseAskPending') || 'null') } catch {}
+    if (!p || !p.listId) return
+    if (!purchases.some(x => x.user_id === session.user.id)) return
+    const t = setTimeout(() => { try { localStorage.removeItem('tossa.houseAskPending') } catch {} ; setHouseAsk(p); landingEvent('house_ask_shown') }, 12000)
+    return () => clearTimeout(t)
+  }, [session, purchases])
+
+  // Boðsgestur segir til nafns í borðanum (valfrjálst): sá sem bauð sér þá hver gekk í listann
+  const [inviteName, setInviteName] = useState('')
+  const [inviteNamed, setInviteNamed] = useState('')
+  const saveInviteName = async () => {
+    const n = inviteName.trim()
+    if (!n) return
+    try {
+      const { data, error } = await supabase.rpc('invite_set_name', { p_name: n })
+      if (error) throw error
+      try { localStorage.setItem('korfan.onboarded', '1') } catch {}
+      setProfile(p => ({ ...(p || {}), name: data || n }))
+      setInviteNamed(data || n); landingEvent('invite_named')
+    } catch (e) { flash('Tókst ekki að vista nafnið. Reyndu aftur.') }
+  }
 
   // Gestur skráði sig inn á eldri aðgang: flytja lista, aðild, kvittanir og stig gestsins yfir (claim_guest)
   useEffect(() => {
@@ -1363,6 +1393,10 @@ export default function App() {
   // Sýnidæmi fyrir kynningar (21.12.2026): stjórnandi sér tilboð ÓJ&K í Gríptu. Slökkva: localStorage tossa.griptuDemo = 'off'
   setOffersDemo(isAdmin ? 'ojk' : null)
   const isShopping = list?.type === 'shopping'
+  // Listi sem annar á og mér var boðið á: vörurnar sjást efst og „vistaðu aðganginn“ kemur neðan við þær
+  const sharedToMe = !!(isCloud && list && list.owner && myId && list.owner !== myId)
+  let invitedBy = ''
+  try { const iv = JSON.parse(localStorage.getItem('tossa.invited') || 'null'); if (iv && list && iv.listId === list.id) invitedBy = iv.by || '' } catch {}
   // Gríptu-flipi: aðeins fyrir notendur í tryggðarkerfinu (boðshópur, t.d. Nathan-herferð). Útgjöld/bókhald
   // eru áfram aðgengileg af heimasíðu og úr fellivalmynd (Listarnir mínir → Bókhald).
   const showGriptuTab = isShopping && rewardsEnabled && !!(pilot && pilot.member)
@@ -1448,7 +1482,14 @@ export default function App() {
       )}
       {inviteJoined && (
         <div className="invite-joined">
-          <span><b>{inviteJoined.household ? 'Þú ert komin(n) í heimilið' : 'Þú ert á listanum'}{inviteJoined.list ? ' „' + inviteJoined.list + '“' : ''}</b>{inviteJoined.by ? ' sem ' + inviteJoined.by + ' deildi með þér' : ''}. Allt sem þið bætið við eða hakið við sést hjá ykkur báðum.{isAnon ? <> Með því að nota appið samþykkir þú <a href="/personuvernd.html" target="_blank" rel="noopener">persónuverndarstefnuna</a>.</> : null}</span>
+          <span><b>{inviteJoined.household ? 'Þú ert komin(n) í heimilið' : 'Þú ert á listanum'}{inviteJoined.list ? ' „' + inviteJoined.list + '“' : ''}</b>{inviteJoined.by ? ' sem ' + inviteJoined.by + ' deildi með þér' : ''}. Allt sem þið bætið við eða hakið við sést hjá ykkur báðum.{isAnon ? <> Með því að nota appið samþykkir þú <a href="/personuvernd.html" target="_blank" rel="noopener">persónuverndarstefnuna</a>.</> : null}
+            {inviteNamed ? <div className="ij-ok">Takk, {inviteNamed.split(' ')[0]}.</div>
+              : (isAnon && !(profile && profile.name)) ? (
+                <div className="ij-name">
+                  <input value={inviteName} onChange={e => setInviteName(e.target.value)} onKeyDown={e => e.key === 'Enter' && saveInviteName()} placeholder={inviteJoined.by ? 'Hvað heitirðu? Þá sér ' + inviteJoined.by + ' það' : 'Hvað heitirðu?'} maxLength={40} autoComplete="given-name" aria-label="Nafnið þitt" />
+                  <button onClick={saveInviteName} disabled={!inviteName.trim()}>Vista</button>
+                </div>
+              ) : null}</span>
           <button aria-label="Loka" onClick={() => setInviteJoined(null)}>×</button>
         </div>
       )}
@@ -1504,7 +1545,7 @@ export default function App() {
             ? <GriptuTab refreshKey={griptuRefresh} points={myRewards?.balance || 0} onScan={() => { setReceiptListId(list.id); setShowReceipt(true) }} onOpenRewards={() => setShowRewards(true)} onAdd={griptuAdd} onList={griptuInList} />
             : tab === 'spending' && isShopping
               ? <BudgetView purchases={purchases} members={budgetPeople} currentUserId={myId} customCats={customCats} onAddCategory={addCategory} onDeleteCategory={deleteCategory} onSave={addExpense} onUpdate={updatePurchase} onDelete={deletePurchase} onSetCategory={setPurchaseCat} onSetItemCategory={setItemCat} onSetItemsCategory={setItemsCat} onOpenReceipts={() => setShowReceipts(true)} onScanReceipt={() => { setReceiptListId(null); setShowReceipt(true) }} />
-              : <>{isShopping && <ListMail isAnon={!!isAnon} listId={list.id} count={(list.items || []).length} onAccount={() => setDeferProfile(true)} />}<ListView isGuest={!!isAnon} items={list.items} listId={list.id} listType={list.type} members={people} kids={kids} completions={completions} rewards={rewards} redemptions={redemptions} currentUserId={myId} catalog={catalog} genericImgs={genericImgs} oftenSignal={oftenSignal} voiceSignal={voiceSignal} voiceNow={voiceNow} quickStart={quickStart} onClearChecked={clearChecked} onScanReceipt={() => { setReceiptListId(list.id); setShowReceipt(true) }} kronanEnabled={kronanOn} onCatalog={saveToCatalog} onCatalogLookup={catalogLookup} onSetQty={setQty} onAdd={addItem} onToggle={toggleItem} onRemove={removeItem} onAssign={assignItem} onSetPoints={setPoints} onSetRecurrence={setRecurrence} onSetReminder={setReminder} onSetReminderFull={setReminderFull} adsEnabled={adsEnabled} bannerEnabled={bannerEnabled} onSetItemImage={setItemImage} onAddSchedule={addSchedule} onNewWeek={newWeek} onCreateKid={createKid} onUpdateKid={updateKid} onDeleteKid={deleteKid} onCreateReward={createReward} onUpdateReward={updateReward} onDeleteReward={deleteReward} onRedeemReward={redeemReward} onDeleteRedemption={deleteRedemption} onRecategorize={recategorize} onSetDue={setDue} onSetWeekday={setWeekday} onSetTime={setTime} rewardProducts={rewardCatalog} isAdmin={isAdmin} /></>}
+              : <>{isShopping && !sharedToMe && <ListMail isAnon={!!isAnon} listId={list.id} count={(list.items || []).length} onAccount={() => setDeferProfile(true)} />}<ListView isGuest={!!isAnon} itemsFirst={sharedToMe} footer={isShopping && sharedToMe ? <ListMail shared sharedBy={invitedBy} isAnon={!!isAnon} listId={list.id} count={(list.items || []).length} onAccount={() => setDeferProfile(true)} /> : null} items={list.items} listId={list.id} listType={list.type} members={people} kids={kids} completions={completions} rewards={rewards} redemptions={redemptions} currentUserId={myId} catalog={catalog} genericImgs={genericImgs} oftenSignal={oftenSignal} voiceSignal={voiceSignal} voiceNow={voiceNow} quickStart={quickStart} onClearChecked={clearChecked} onScanReceipt={() => { setReceiptListId(list.id); setShowReceipt(true) }} kronanEnabled={kronanOn} onCatalog={saveToCatalog} onCatalogLookup={catalogLookup} onSetQty={setQty} onAdd={addItem} onToggle={toggleItem} onRemove={removeItem} onAssign={assignItem} onSetPoints={setPoints} onSetRecurrence={setRecurrence} onSetReminder={setReminder} onSetReminderFull={setReminderFull} adsEnabled={adsEnabled} bannerEnabled={bannerEnabled} onSetItemImage={setItemImage} onAddSchedule={addSchedule} onNewWeek={newWeek} onCreateKid={createKid} onUpdateKid={updateKid} onDeleteKid={deleteKid} onCreateReward={createReward} onUpdateReward={updateReward} onDeleteReward={deleteReward} onRedeemReward={redeemReward} onDeleteRedemption={deleteRedemption} onRecategorize={recategorize} onSetDue={setDue} onSetWeekday={setWeekday} onSetTime={setTime} rewardProducts={rewardCatalog} isAdmin={isAdmin} /></>}
       </div>
 
       {showLists && (

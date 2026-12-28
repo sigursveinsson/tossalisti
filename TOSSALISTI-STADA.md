@@ -1468,3 +1468,22 @@ Tilefni: uppskriftaauglýsing fór í loftið án prófunar; ~100 gestir lentu �
 - ListMail.jsx (gult spjald efst á innkaupalista gests með vörum): netfang → `auth.updateUser({email})` (aðgangur, ekkert lykilorð) → RPC request_list_mail → edge send-list v1 → póstur með listanum + ?go= innskráningarhlekk (10 dagar). Nafn/litur (ProfileSetup) frestað til næstu heimsóknar (sessionStorage tossa.deferProfile). Mæling: list_mail_shown/click/ok/taken/err/hide.
 - ATH: aðgangar verða til án lykilorðs og með óstaðfest netfang (innskráning um hlekk í pósti eða „gleymt lykilorð“).
 - REGLA Sverris: sem minnstar hindranir; prófa sem mest fyrir skráningu; læra af hverri herferð → research_notes/herferdir/laerdomar.md (lifandi skjal).
+- 27.12 kl. 18:27: einn smellur + „Sendu mér listann“ Í LOFTINU, prófað sem nýr gestur (375px): + Á lista → enginn gluggi → listinn með 5 vörum + gult spjald → netfang → aðgangur (ekki lengur gestur, enginn nafnaskjár) → póstur sendur á 1 sek. Prufuaðgangur sigursveinsson+listaprufa@… settur í excluded_users. ÓSTAÐFEST: hnappurinn í póstinum (Sverrir prófar í síma).
+
+## 28.12.2026 – Te & Kaffi: póstur SENDUR (Sverrir) á Kristínu Maríu og Halldór
+- Tillaga í tveimur áföngum: (1) prufa í byrjun jan. með 10 bollakóðum úr kassakerfi T&K, 5 sem hafa skannað T&K-vöru + 5 sem hafa aldrei gert það, með samþykki; (2) tveggja vikna FB/IG-herferð seinni hluta jan.: við greiðum auglýsingar (~42 þ.kr.) og tækni, þau leggja til umbun með þaki (t.d. 200 bollar) og samþykkja efni.
+- Þau velja regluna (dæmi í pósti: Fyrsti pokinn · Ný vara · Safnkort 5 pokar · Tveir í einu · Búð og kaffihús). Okkar tillaga: Fyrsti pokinn í prufunni.
+- Lofað: samantekt eftir herferð (þátttaka, innlausnir) + önnur 6 vikum síðar (endurkaup). Aðeins samanteknar tölur.
+- Beðið um: 10 kóða + hvaða regla. Enginn fundur boðinn.
+- UNDIRBÚA áður en kóðar koma: þátttakendalisti (T&K-kaupendur: 5 úr búð + 1 kaffihús; hinir 5 úr virkum skönnurum), samþykkisskilaboð, kóðaúthlutun fyrir alvöru notendur (stimpilkort er enn sýniprufa fyrir stjórnanda), reglurnar „Ný vara“/„Tveir í einu“/„Búð og kaffihús“ eru ósmíðaðar.
+- Myndbandsdrög: markadsefni/tossalisti-tk-frir-bolli-DROG-916.mp4 (ekki sent með svo vitað sé).
+- 28.12 SAMANBURÐUR (Sverrir benti á): skráningar á 100 FB-gesti — kvittana-/bókhaldsauglýsingar 2,3–4,3; uppskriftir 0,5; Black Friday 0,5. Tími á síðu spáir ekki fyrir um skráningar. Sjá laerdomar.md.
+
+## 28.12.2026 ~kl. 11 – Auglýsingafé fært úr uppskriftum í kvittanir (Sverrir samþykkti)
+- „Sendu mér listann“ eftir 16 klst: 85 í uppskriftum → 6 á lista (einn smellur: 6 af 6) → 7 sáu spjaldið → 0 netföng. Uppskriftapóstur: 0 opnanir.
+- Herferðin „Ódýrar uppskriftir – des 2026“ (120252987837070156) → PAUSED. Eytt alls ~6.500+ kr. (mynd 4:5: 5.916 kr./386 smellir).
+- Endurræst: „Kvittun rödd des 2026“ (120252562624110156), auglýsingahópur 120252562624120156: lokadagur færður í 31.12. 23:59, dagsfé óbreytt 3.000 kr., aðeins Facebook, 25–55 ára, lending /kvittun. Staða IN_PROCESS (yfirferð Meta). Mest ~12.000 kr.
+- Lending /kvittun prófuð sem nýr gestur (375px): síðan opnast, „Skanna kvittunina“ les prufukvittun og sýnir mánaðardæmið.
+- Fylgjast með: skráningar á 100 gesti (viðmið 2,3 frá 1.–7.12.).
+- 28.12 ~kl. 11:20: Instagram bætt við „Kvittun rödd“ auglýsingahópinn (fréttaveita, Stories, Reels, Explore). Dagsfé 3.000 kr. og aldur 25–55 óbreytt, lok 31.12. Samanburður við 1.–7.12. (aðeins FB) er því ekki lengur alveg hreinn.
+- 28.12 TILGÁTA Sverris: kvittanaauglýsingin („hvert fóru peningarnir í þessum mánuði?“) virkar best síðustu daga mánaðar. Skráð í laerdomar.md með prófunaráætlun (28.–31.12 nú; 26.–31.1 á móti 1.–6.2).

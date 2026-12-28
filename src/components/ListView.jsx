@@ -78,7 +78,7 @@ export function looksLikePhrase(v) {
   return words.length >= 6
 }
 
-export default function ListView({ isGuest = false, items, listType = 'shopping', members = [], kids = [], completions = [], rewards = [], redemptions = [], currentUserId, catalog = {}, genericImgs = {}, oftenSignal = 0, voiceSignal = 0, voiceNow = 0, onClearChecked, onScanReceipt, kronanEnabled = false, quickStart = false, onCatalog, onCatalogLookup, onSetQty, onAdd, onToggle, onRemove, onAssign, onSetPoints, onSetRecurrence, onSetReminder, onSetReminderFull, adsEnabled, bannerEnabled, onSetItemImage, onCreateKid, onUpdateKid, onDeleteKid, onCreateReward, onUpdateReward, onDeleteReward, onRedeemReward, onDeleteRedemption, onAddSchedule, onNewWeek, onRecategorize, onSetDue, onSetWeekday, onSetTime, listId, rewardProducts = [], isAdmin = false }) {
+export default function ListView({ isGuest = false, itemsFirst = false, footer = null, items, listType = 'shopping', members = [], kids = [], completions = [], rewards = [], redemptions = [], currentUserId, catalog = {}, genericImgs = {}, oftenSignal = 0, voiceSignal = 0, voiceNow = 0, onClearChecked, onScanReceipt, kronanEnabled = false, quickStart = false, onCatalog, onCatalogLookup, onSetQty, onAdd, onToggle, onRemove, onAssign, onSetPoints, onSetRecurrence, onSetReminder, onSetReminderFull, adsEnabled, bannerEnabled, onSetItemImage, onCreateKid, onUpdateKid, onDeleteKid, onCreateReward, onUpdateReward, onDeleteReward, onRedeemReward, onDeleteRedemption, onAddSchedule, onNewWeek, onRecategorize, onSetDue, onSetWeekday, onSetTime, listId, rewardProducts = [], isAdmin = false }) {
   const isTask = listType === 'task'
   const isSchedule = listType === 'schedule'
   const [text, setText] = useState('')
@@ -1223,6 +1223,24 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
       </div>
     )
   }
+  // „Fleiri algengar vörur“: ofan við listann, nema á lista sem mér var boðið á (itemsFirst), þar koma vörurnar fyrst
+  const starterBlock = () => {
+    if (!isShopping || showQuick || items.length >= 6) return null
+    const have = new Set(items.map(i => (i.name || '').toLowerCase().trim()))
+    const left = STARTER.filter(s => !have.has(s))
+    if (!left.length) return null
+    return (
+      <div className="starter">
+        <div className="starter-h">{items.length === 0 ? 'Byrjaðu hér — smelltu á það sem vantar' : 'Fleiri algengar vörur'}</div>
+        <div className="starter-chips">
+          {left.map(s => (
+            <button key={s} className="starter-chip" disabled={starterBusy === s} onClick={async () => { setStarterBusy(s); try { await onAdd(s) } finally { setStarterBusy(null) } }}>+ {s}</button>
+          ))}
+        </div>
+        {items.length === 0 && <div className="starter-sub">Eða skrifaðu vöru í reitinn efst — vörurnar raðast sjálfkrafa eftir búðardeildum.</div>}
+      </div>
+    )
+  }
   return (
     <div>
       {showQuick && (
@@ -1266,22 +1284,7 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
       {kronanMsg && <div className="kronan-msg" onClick={() => setKronanMsg('')}>{kronanMsg}</div>}
       {isShopping && !showQuick && <RestockCard refreshKey={listId + ':' + items.length} rewardFor={rewardFor} onAdd={(name) => onAdd(name)} />}
       {bannerEnabled && !showQuick && <AdBanner />}
-      {isShopping && !showQuick && items.length < 6 && (() => {
-        const have = new Set(items.map(i => (i.name || '').toLowerCase().trim()))
-        const left = STARTER.filter(s => !have.has(s))
-        if (!left.length) return null
-        return (
-          <div className="starter">
-            <div className="starter-h">{items.length === 0 ? 'Byrjaðu hér — smelltu á það sem vantar' : 'Fleiri algengar vörur'}</div>
-            <div className="starter-chips">
-              {left.map(s => (
-                <button key={s} className="starter-chip" disabled={starterBusy === s} onClick={async () => { setStarterBusy(s); try { await onAdd(s) } finally { setStarterBusy(null) } }}>+ {s}</button>
-              ))}
-            </div>
-            {items.length === 0 && <div className="starter-sub">Eða skrifaðu vöru í reitinn efst — vörurnar raðast sjálfkrafa eftir búðardeildum.</div>}
-          </div>
-        )
-      })()}
+      {!(itemsFirst && items.length > 0) && starterBlock()}
       {groups.length === 0 && !isShopping && <p className="empty">Listinn er tómur — bættu við vöru að ofan.</p>}
       {groups.map(g => {
         return (
@@ -1295,6 +1298,8 @@ export default function ListView({ isGuest = false, items, listType = 'shopping'
           </div>
         )
       })}
+      {itemsFirst && items.length > 0 && <div style={{ marginTop: 14 }}>{starterBlock()}</div>}
+      {footer && <div style={{ marginTop: 14 }}>{footer}</div>}
       {isShopping && (() => {
         // Lok innkaupaferðar: þegar vörur eru hakaðar býðst að skanna kvittunina og hreinsa keypt af listanum
         const done = items.filter(i => i.checked).length
