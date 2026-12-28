@@ -20,7 +20,7 @@ function when(iso) {
   return dt.getDate() + '.' + (dt.getMonth() + 1) + '.'
 }
 
-export default function Inbox({ msgs = [], seen, isAdmin, hasEmail, onSettings, onClose, onOpenList, onOpenReceipts, onChanged }) {
+export default function Inbox({ msgs = [], seen, isAdmin, hasEmail, onSettings, onClose, onOpenList, onOpenReceipts, onInstallGuide, onChanged }) {
   useBackClose(true, onClose)
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
@@ -81,6 +81,7 @@ export default function Inbox({ msgs = [], seen, isAdmin, hasEmail, onSettings, 
                 {m.link && /^https:\/\//.test(m.link) && <a href={m.link} target="_blank" rel="noopener noreferrer">Skoða vöruna ↗</a>}
                 {m.list_id && onOpenList && <button onClick={() => { onOpenList(m.list_id); onClose() }}>Opna listann</button>}
                 {m.action === 'mail_receipt' && onOpenReceipts && <button onClick={() => { onClose(); onOpenReceipts() }}>Lesa inn kvittunina</button>}
+                {m.action === 'install_guide' && onInstallGuide && <button onClick={() => { landingEvent('install_msg_click', { once: false }); onClose(); onInstallGuide() }}>Sýna mér hvernig</button>}
                 {(m.user_id || isAdmin) && <button className="inbox-del" onClick={() => remove(m)}>Eyða</button>}
               </div>
               {hasEmail && ns && m.action === 'news_email' && (ns.news_email

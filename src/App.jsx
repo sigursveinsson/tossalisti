@@ -67,6 +67,7 @@ import SaveAccount from './components/SaveAccount.jsx'
 import WelcomeGuest from './components/WelcomeGuest.jsx'
 import WalletView from './components/WalletView.jsx'
 import Inbox from './components/Inbox.jsx'
+import InstallGuide, { isStandalone, installPlatform } from './components/InstallGuide.jsx'
 import KronanConnect from './components/KronanConnect.jsx'
 import { shouldAutoGuest, landingEvent, startAppTracking, shouldEscape, noteEscaped, escapeTarget, androidIntentUrl } from './lib/landing.js'
 import { pushSupported, enablePush } from './lib/push.js'
@@ -722,10 +723,23 @@ export default function App() {
   }, [])
   const doInstall = async () => {
     if (!installPrompt) return
+    landingEvent('install_prompt', { once: false })
     installPrompt.prompt()
-    try { await installPrompt.userChoice } catch {}
+    try { const c = await installPrompt.userChoice; landingEvent(c && c.outcome === 'accepted' ? 'install_accepted' : 'install_dismissed', { once: false }) } catch {}
     setInstallPrompt(null)
   }
+  // Mæling (28.12.2026): er appið opnað af heimaskjá, og hvenær er það sett upp? Áður vissum við hvorugt.
+  const [showInstallGuide, setShowInstallGuide] = useState(false)
+  useEffect(() => {
+    if (isStandalone()) landingEvent('pwa_open')
+    const onInst = () => landingEvent('pwa_installed', { once: false })
+    window.addEventListener('appinstalled', onInst)
+    return () => window.removeEventListener('appinstalled', onInst)
+  }, [])
+  // iPhone býður enga uppsetningarkvaðningu: spjaldið á heimaskjánum opnar leiðbeiningarnar í staðinn
+  const installPlat = installPlatform()
+  const canInstallCard = !!installPrompt || installPlat === 'ios_safari' || installPlat === 'ios_other'
+  const onInstallCard = () => { if (installPrompt) doInstall(); else { landingEvent('install_card_click', { once: false }); setShowInstallGuide(true) } }
 
   // ---- Vafrasaga fyrir lista/flipa: refresh heldur sér, back/forward virkar ----
   const navRef = useRef({ first: true, fromPop: false })
@@ -968,6 +982,34 @@ export default function App() {
     try { await store.setNotifSettings({ reminder_email: true, reminder_email_at: new Date().toISOString() }); landingEvent('remind_email_ok'); closeRemind(); flash('Áminningar fara á ' + session.user.email) }
     catch (e) { setRemindMsg('Tókst ekki að vista. Reyndu aftur.') }
     finally { setRemindBusy(false) }
+  }
+  // Tilkynningaspjald (28.12.2026): fyrsta opnun af heimaskjá. Á iPhone virka tilkynningar aðeins þar, svo þar er rétti staðurinn að spyrja.
+  // Leyfisgluggi símans kemur ekki fyrr en ýtt er á „Já“ (síminn spyr aðeins einu sinni). „Ekki núna“ þaggar í 14 daga.
+  const [pushCard, setPushCard] = useState(false)
+  const [pushCardBusy, setPushCardBusy] = useState(false)
+  useEffect(() => {
+    if (!isCloud || !session || session.user?.is_anonymous) return
+    if (!isStandalone() || !pushSupported()) return
+    try { if (typeof Notification === 'undefined' || Notification.permission !== 'default') return } catch { return }
+    try { if (Number(localStorage.getItem('tossa.pushCardOff') || 0) > Date.now()) return } catch { return }
+    let off = false
+    store.getNotifSettings().then(v => { if (!off && !(v && v.push_enabled)) { setPushCard(true); landingEvent('push_card_shown') } }).catch(() => {})
+    return () => { off = true }
+  }, [session?.user?.id])
+  const pushCardLater = () => { try { localStorage.setItem('tossa.pushCardOff', String(Date.now() + 14 * 864e5)) } catch {} ; landingEvent('push_card_later'); setPushCard(false) }
+  const pushCardYes = async () => {
+    landingEvent('push_card_yes'); setPushCardBusy(true)
+    try {
+      const sub = await enablePush()
+      await store.savePushSubscription(sub)
+      await store.setNotifSettings({ push_enabled: true })
+      try { localStorage.setItem('tossa.remindAsked', '1') } catch {} // ekki spyrja aftur eftir kvittun
+      landingEvent('push_card_ok'); setPushCard(false); flash('Kveikt á tilkynningum')
+    } catch (e) {
+      landingEvent('push_card_fail')
+      try { localStorage.setItem('tossa.pushCardOff', String(Date.now() + 14 * 864e5)) } catch {}
+      setPushCard(false); flash((e && e.message) || 'Tókst ekki að kveikja á tilkynningum. Þú getur reynt aftur undir Áminningum.', { warn: true })
+    } finally { setPushCardBusy(false) }
   }
   // Innsýn eftir hverja kvittun (lib/receiptInsight.js): birtist þegar „Kvittun skráð“/stigaskilaboðin eru farin
   const [tkCard, setTkCard] = useState(null) // Te & Kaffi sýniprufa
@@ -1553,7 +1595,18 @@ export default function App() {
         )}
       </div>
       <div className="body">
-        {showHouseNudge && (
+        {pushCard && showHome && (
+          <div className="lmail hnudge">
+            <b>Viltu vita þegar eitthvað gerist?</b>
+            <span>Við látum þig vita þegar einhver bætir á listann og áður en skilafrestur eða ábyrgð rennur út. Ekkert á nóttunni.</span>
+            <div className="pcard-row">
+              <button className="hnudge-go" onClick={pushCardYes} disabled={pushCardBusy}>{pushCardBusy ? 'Augnablik…' : 'Já, láta mig vita'}</button>
+              <button className="pcard-later" onClick={pushCardLater} disabled={pushCardBusy}>Ekki núna</button>
+            </div>
+            <small>Þú ræður hvað þú færð undir <button className="linklike" onClick={() => setShowNotif(true)}>Áminningum</button>.</small>
+          </div>
+        )}
+        {showHouseNudge && !(pushCard && showHome) && (
           <div className="lmail hnudge">
             <EventOnMount ev="house_nudge_shown" />
             <button className="lmail-x" style={{ fontSize: 20, lineHeight: 1 }} onClick={() => { landingEvent('house_nudge_hide'); hideHouseNudge(3650) }} aria-label="Loka">×</button>
@@ -1563,7 +1616,7 @@ export default function App() {
           </div>
         )}
         {showHome
-          ? <HomeView name={profile?.name || (session?.user?.email || '').split('@')[0]} summary={homeSum} lists={lists} purchases={purchases} onOpenList={switchList} onOpenSpending={goBudget} canInstall={!!installPrompt} onInstall={doInstall} onOpenReminders={() => setShowNotif(true)} adsEnabled={adsEnabled} bannerEnabled={bannerEnabled} hasSharedList={hasShared} onInvite={inviteHousehold} onHousehold={startHousehold} household={myHouse} tkDemo={null} onOpenTk={null} mailCard={isCloud && !!session && !isAnon} cashback={myRewards?.balance || 0} onOpenRewards={isAnon ? null : () => setShowRewards(true)} onOpenGriptu={inGriptu ? () => setShowGriptuHome(true) : null} onGriptuQuick={isAdmin ? () => setShowGriptuHome(true) : null} onOpenRecipes={async (cat) => { let t = lists.find(l => l.id === currentId && l.type === 'shopping') || lists.find(l => l.type === 'shopping'); if (!t) { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } setRecipeCat(cat || null); switchList(t.id); setTab('recipes'); landingEvent(cat ? 'home_recipes_cheap' : 'home_recipes', { once: false }) }} onOpenRestock={() => { const t = lists.find(l => l.id === currentId && l.type === 'shopping') || lists.find(l => l.type === 'shopping'); if (t) switchList(t.id) }} rewardsEnabled={rewardsEnabled} inPilot={inPilot} onScanReceipt={() => { setReceiptListId(null); setShowReceipt(true) }} onOpenReceipts={() => setShowReceipts(true)} wallet={wallet} onOpenWallet={isCloud ? () => setShowWallet(true) : null} staples={staples} onOpenMyList={isCloud ? async () => { let t = lists.find(l => l.id === currentId && l.type === 'shopping') || lists.find(l => l.type === 'shopping'); if (!t) { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } switchList(t.id); setOftenSignal(Date.now()) } : null} onAddStaples={async (names) => { let t = null; for (const n of names) t = await addToShopping(n); flash(names.length + (names.length === 1 ? ' vara sett' : ' vörur settar') + ' á „' + ((t && t.name) || 'innkaupalistann') + '“') }} onDemoReceipt={() => { setReceiptListId(null); setDemoReceipt(true); setShowReceipt(true) }} onNewList={async () => { const names = new Set(lists.map(l => l.name)); let nm = 'Nýr listi', k = 2; while (names.has(nm)) nm = 'Nýr listi ' + (k++); const l = await store.createList(nm, 'shopping'); await reload(l.id); setQuickStart(true); switchList(l.id) }} voiceListName={voiceList ? voiceList.name : ''} watchCount={lists.reduce((n, l) => n + (l.items || []).filter(i => i.watch_id && !i.checked).length, 0)} onWatch={isCloud && session ? async () => { landingEvent('watch_open', { once: false }); let l = lists.find(x => x.type === 'watch'); if (!l) { l = await store.createList('Kaupa seinna', 'watch'); await reload(l.id) } switchList(l.id) } : null} hasWish={lists.some(l => l.type === 'wish')} onWish={isCloud && session ? async () => { landingEvent('wish_open', { once: false }); let l = lists.find(x => x.type === 'wish'); if (!l) { l = await store.createList('Óskalistinn minn', 'wish'); await reload(l.id) } switchList(l.id) } : null} inboxUnread={inboxUnread} inboxLatest={inboxUnread ? (inbox.msgs[0] || {}).title : ''} onOpenInbox={isCloud && session ? () => { landingEvent('inbox_open', { once: false }); setShowInbox(true) } : null} onVoice={canRecord() ? async () => { primeAudio(); try { localStorage.setItem('tossa.voiceUsed', '1') } catch {} let t = voiceList; if (!t) { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } switchList(t.id); setVoiceNow(Date.now()) } : null} onCreateList={async () => { setQuickStart(true); const ex = lists.find(l => l.type === 'shopping'); if (ex) { switchList(ex.id); return } const l = await store.createList('Innkaupalisti', 'shopping'); await reload(l.id); switchList(l.id) }} />
+          ? <HomeView name={profile?.name || (session?.user?.email || '').split('@')[0]} summary={homeSum} lists={lists} purchases={purchases} onOpenList={switchList} onOpenSpending={goBudget} canInstall={canInstallCard} onInstall={onInstallCard} onOpenReminders={() => setShowNotif(true)} adsEnabled={adsEnabled} bannerEnabled={bannerEnabled} hasSharedList={hasShared} onInvite={inviteHousehold} onHousehold={startHousehold} household={myHouse} tkDemo={null} onOpenTk={null} mailCard={isCloud && !!session && !isAnon} cashback={myRewards?.balance || 0} onOpenRewards={isAnon ? null : () => setShowRewards(true)} onOpenGriptu={inGriptu ? () => setShowGriptuHome(true) : null} onGriptuQuick={isAdmin ? () => setShowGriptuHome(true) : null} onOpenRecipes={async (cat) => { let t = lists.find(l => l.id === currentId && l.type === 'shopping') || lists.find(l => l.type === 'shopping'); if (!t) { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } setRecipeCat(cat || null); switchList(t.id); setTab('recipes'); landingEvent(cat ? 'home_recipes_cheap' : 'home_recipes', { once: false }) }} onOpenRestock={() => { const t = lists.find(l => l.id === currentId && l.type === 'shopping') || lists.find(l => l.type === 'shopping'); if (t) switchList(t.id) }} rewardsEnabled={rewardsEnabled} inPilot={inPilot} onScanReceipt={() => { setReceiptListId(null); setShowReceipt(true) }} onOpenReceipts={() => setShowReceipts(true)} wallet={wallet} onOpenWallet={isCloud ? () => setShowWallet(true) : null} staples={staples} onOpenMyList={isCloud ? async () => { let t = lists.find(l => l.id === currentId && l.type === 'shopping') || lists.find(l => l.type === 'shopping'); if (!t) { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } switchList(t.id); setOftenSignal(Date.now()) } : null} onAddStaples={async (names) => { let t = null; for (const n of names) t = await addToShopping(n); flash(names.length + (names.length === 1 ? ' vara sett' : ' vörur settar') + ' á „' + ((t && t.name) || 'innkaupalistann') + '“') }} onDemoReceipt={() => { setReceiptListId(null); setDemoReceipt(true); setShowReceipt(true) }} onNewList={async () => { const names = new Set(lists.map(l => l.name)); let nm = 'Nýr listi', k = 2; while (names.has(nm)) nm = 'Nýr listi ' + (k++); const l = await store.createList(nm, 'shopping'); await reload(l.id); setQuickStart(true); switchList(l.id) }} voiceListName={voiceList ? voiceList.name : ''} watchCount={lists.reduce((n, l) => n + (l.items || []).filter(i => i.watch_id && !i.checked).length, 0)} onWatch={isCloud && session ? async () => { landingEvent('watch_open', { once: false }); let l = lists.find(x => x.type === 'watch'); if (!l) { l = await store.createList('Kaupa seinna', 'watch'); await reload(l.id) } switchList(l.id) } : null} hasWish={lists.some(l => l.type === 'wish')} onWish={isCloud && session ? async () => { landingEvent('wish_open', { once: false }); let l = lists.find(x => x.type === 'wish'); if (!l) { l = await store.createList('Óskalistinn minn', 'wish'); await reload(l.id) } switchList(l.id) } : null} inboxUnread={inboxUnread} inboxLatest={inboxUnread ? (inbox.msgs[0] || {}).title : ''} onOpenInbox={isCloud && session ? () => { landingEvent('inbox_open', { once: false }); setShowInbox(true) } : null} onVoice={canRecord() ? async () => { primeAudio(); try { localStorage.setItem('tossa.voiceUsed', '1') } catch {} let t = voiceList; if (!t) { t = await store.createList('Innkaupalisti', 'shopping'); await reload(t.id) } switchList(t.id); setVoiceNow(Date.now()) } : null} onCreateList={async () => { setQuickStart(true); const ex = lists.find(l => l.type === 'shopping'); if (ex) { switchList(ex.id); return } const l = await store.createList('Innkaupalisti', 'shopping'); await reload(l.id); switchList(l.id) }} />
           : showBudget
           ? <BudgetView purchases={purchases} members={budgetPeople} currentUserId={myId} customCats={customCats} onAddCategory={addCategory} onDeleteCategory={deleteCategory} onSave={addExpense} onUpdate={updatePurchase} onDelete={deletePurchase} onSetCategory={setPurchaseCat} onSetItemCategory={setItemCat} onSetItemsCategory={setItemsCat} onOpenReceipts={() => setShowReceipts(true)} onScanReceipt={() => { setReceiptListId(null); setShowReceipt(true) }} />
           : tab === 'recipes' && isShopping
@@ -1627,10 +1680,15 @@ export default function App() {
           <div className="modal" role="dialog" aria-label="Áminningar um skilafrest og ábyrgð" onClick={e => e.stopPropagation()}>
             <h2>Viltu að við minnum þig á?</h2>
             <p style={{ margin: '4px 0 14px', lineHeight: 1.45 }}>
-              Tossalisti getur látið þig vita áður en <b>skilafrestur</b> rennur út, <b>ábyrgð</b> á vöru er að klárast eða <b>gjafakort</b> fellur úr gildi. Hvernig viltu fá áminningar?
+              Tossalisti getur látið þig vita áður en <b>skilafrestur</b> rennur út, <b>ábyrgð</b> á vöru er að klárast eða <b>gjafakort</b> fellur úr gildi. {pushSupported() ? 'Hvernig viltu fá áminningar?' : 'Viltu fá áminningar í tölvupósti?'}
             </p>
-            <button className="add-recipe-btn" onClick={remindPush} disabled={remindBusy}>Tilkynningar í símann</button>
-            <button className="ghost-btn" onClick={remindEmail} disabled={remindBusy}>Í tölvupósti{session?.user?.email ? ' (' + session.user.email + ')' : ''}</button>
+            {pushSupported()
+              ? <button className="add-recipe-btn" onClick={remindPush} disabled={remindBusy}>Tilkynningar í símann</button>
+              : null}
+            <button className={pushSupported() ? 'ghost-btn' : 'add-recipe-btn'} onClick={remindEmail} disabled={remindBusy}>Í tölvupósti{session?.user?.email ? ' (' + session.user.email + ')' : ''}</button>
+            {!pushSupported() && (installPlat === 'ios_safari' || installPlat === 'ios_other') && (
+              <p className="signin-note" style={{ marginTop: 8 }}>Tilkynningar í símann virka þegar Tossalisti er á heimaskjánum. <button className="linklike" onClick={() => { closeRemind('remind_to_install'); setShowInstallGuide(true) }}>Sýna mér hvernig</button></p>
+            )}
             {remindMsg && <p className="signin-note" style={{ marginTop: 8 }}>{remindMsg}</p>}
             <button className="lp-later" style={{ marginTop: 6 }} onClick={() => closeRemind('remind_later')}>Ekki núna</button>
           </div>
@@ -1695,7 +1753,8 @@ export default function App() {
       {showWallet && <WalletView onClose={() => setShowWallet(false)} onChanged={loadWallet} />}
       {showKronanConnect && kronanSt && kronanSt.allowed && <KronanConnect status={kronanSt} onChanged={loadKronanSt} onClose={() => setShowKronanConnect(false)} />}
       {tkCard && <TkStampCard count={tkCard.count} lastTk={tkCard.lastTk} onClose={() => setTkCard(null)} onReset={() => setTkCard({ count: 0, lastTk: [] })} />}
-      {showInbox && <Inbox msgs={inbox.msgs} seen={inbox.seen} isAdmin={isAdmin} hasEmail={!!session?.user?.email} onSettings={() => { closeInbox(); setShowNotif(true) }} onClose={closeInbox} onOpenList={(id) => { if (lists.some(l => l.id === id)) switchList(id) }} onOpenReceipts={() => setShowReceipts(true)} onChanged={loadInbox} />}
+      {showInbox && <Inbox msgs={inbox.msgs} seen={inbox.seen} isAdmin={isAdmin} hasEmail={!!session?.user?.email} onSettings={() => { closeInbox(); setShowNotif(true) }} onClose={closeInbox} onOpenList={(id) => { if (lists.some(l => l.id === id)) switchList(id) }} onOpenReceipts={() => setShowReceipts(true)} onInstallGuide={() => setShowInstallGuide(true)} onChanged={loadInbox} />}
+      {showInstallGuide && <InstallGuide isAnon={!!isAnon} onSaveAccount={() => setShowSaveAcct(true)} canPrompt={!!installPrompt} onPrompt={() => { setShowInstallGuide(false); doInstall() }} onClose={() => setShowInstallGuide(false)} />}
       {showReceipts && <ReceiptsView purchases={purchases} currentUserId={myId} onClose={() => setShowReceipts(false)} onChanged={loadPurchases} onScanReceipt={() => { setShowReceipts(false); setReceiptListId(null); setShowReceipt(true) }} isGuest={!!isAnon} onReadMail={(file, m) => { setShowReceipts(false); setReceiptListId(null); setDemoReceipt(false); setMailRc({ file, m }); setShowReceipt(true) }} />}
 
       {showOnboarding && <Onboarding onClose={finishOnboarding} onInvite={() => list && openShare(list)} />}
