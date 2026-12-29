@@ -170,6 +170,8 @@ export default function AdminLive() {
           const parts = []
           if (u.receipts > 0) parts.push(u.receipts + (u.receipts === 1 ? ' kvittun' : ' kvittanir') + (u.stores ? ' (' + u.stores + ')' : '') + ' · ' + kr(u.kr))
           if (u.items > 0) parts.push(u.items + (u.items === 1 ? ' vara á lista' : ' vörur á lista'))
+          // 29.12.2026: hak á (sameiginlegum) lista telst líka sem notkun
+          if (u.checked > 0) parts.push(u.checked + (u.checked === 1 ? ' vara hökuð' : ' vörur hakaðar'))
           return (
             <div className="live-user" key={u.em + u.reg}>
               <span className="live-user-em">{u.em}…{u.is_new && <i className="live-badge new">NÝR</i>}{u.receipts_all >= 5 && <i className="live-badge star">{u.receipts_all} kvitt.</i>}</span>
