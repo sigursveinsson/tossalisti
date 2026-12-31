@@ -1510,3 +1510,22 @@ Tilefni: uppskriftaauglýsing fór í loftið án prófunar; ~100 gestir lentu �
 - **29.12. — Stjórnborð:** `_admin_live_data` skilar nú líka `checked` (vörur sem notandinn hakaði við í dag, `completed_by` + `checked_at`). `AdminLive.jsx` sýnir „N vörur hakaðar“ (bíður útkeyrslu).
 - **29.12. — Skilgreining á „virkur notandi“ (ákvörðun Sverris):** skráður notandi sem opnar appið (`user_days`), ekki bara sá sem skannar eða bætir á lista. Rök: sumir skoða listann í búðinni án þess að haka við. Staða 29.12.: 128 skráðir · 71 opnaði síðustu 30 daga · 40 á 2+ dögum · 33 síðustu 7 daga · 13 í dag. Til hliðar: 29 skönnuðu, 47 gerðu eitthvað mælanlegt. Markmið: 250 skráðir, 100 virkir.
 - **29.12. — Auglýsingar, ákvörðun Sverris:** „Kvittun rödd des 2026“ klárast 31.12. eins og stillt er (3.000 kr./dag), engu breytt. Ný herferð sett í gang í janúar á um 1.500 kr./dag, hugsanlega með nýrri kvittanaauglýsingu; hækkað ef samstarfsaðili kemur inn. Lesið úr Ads Manager 29.12.: eytt 3.991 kr. á 28.–29.12., 171 smellur (~23 kr.), 7 skráningar (~570 kr. hver); Facebook 3.751 kr./166 smellir, Instagram 240 kr./5 smellir.
+- **29.12. — Vísitala.is í bið (ákvörðun Sverris):** ekki kynnt notendum að sinni og engin athugun keyrð. Ástæða: opinber verðmæling gæti styggt heildsala og keðjur sem við erum að sækja í samstarf við. Lénið stendur tómt. Endurmeta þegar samstarf við vörumerki er komið á fastari grunn.
+
+## 30.12.2026 — Fastar skilgreiningar á notendahópum (samþykkt af Sverri)
+Gilda í öllu sem við sendum frá okkur og í innri greiningu. Aðeins skráðir notendur (ekki nafnlausir gestir), án stjórnanda og prufuaðganga. Opnun = röð í `user_days`.
+| Hópur | Skilgreining | Staða 30.12. |
+|---|---|---|
+| Skráðir | Með aðgang | 129 |
+| Virkir | Opnuðu appið síðustu 30 daga | 70 |
+| Komu aftur | Opnuðu á 2+ dögum síðustu 30 daga | 42 |
+| Kjarnanotendur | Opnuðu í 3 af síðustu 4 vikum | 13 |
+| Skannar | Vistuðu skannaða kvittun síðustu 30 daga | 28 |
+| Reglulegir skannar | Skönnuðu í 2 af síðustu 4 vikum | 13 |
+| Kjarnaskannar | Skönnuðu í 3 af síðustu 4 vikum | 9 |
+- Vikur en ekki dagar: fólk verslar 1–2 sinnum í viku. Nýskráður getur ekki orðið kjarnanotandi fyrr en eftir 3 vikur (þeir sem komu 29.12. sjást fyrst um 20.1.).
+- Hætt að nota „skannað á 3+ dögum frá upphafi“ (mælir fyrri dugnað, ekki núverandi vana).
+- Markmið: 250 skráðir, 100 virkir.
+- 29.12. endaði í 11 nýskráningum (besti dagur frá upphafi). Kvittanir alls með kvittunum stjórnanda: 753, 5.836 vörulínur, um 7,0 m.kr.
+- **30.12. — Stjórnborð „Vikur“ samræmt föstu skilgreiningunum:** `admin_weekly` telur nú virkan = skráður notandi sem opnaði appið (`user_days`) eða gerði eitthvað; nafnlausir gestir ekki lengur í virkum/kjarna/30 daga tölum. Áður aðeins aðgerðir (kjarni 10), nú 13. Prófað með lestri: kjarni 13, virkir 30 daga 72, skráðir 130, skönnuðu 30 daga 30. Vikusúlur fyrir kvittanir og skanna telja áfram gesti með. Aðeins gagnagrunnsfall; athugasemd í `AdminWeekly.jsx` uppfærð (fer með næstu útkeyrslu, breytir engu sýnilegu).
+- **30.12. — Deiligluggi: hljóðlaus bilun mæld og milduð (bíður útkeyrslu og prófs).** Tilefni: throstur… (iPhone í Facebook-glugga) ýtti 5× á Messenger og 2× á SMS, endaði á boði í tölvupósti. Gögn frá 16.12.: allir 3 iPhone-notendur í FB-glugga enduðu á tölvupósti; boð í tölvupósti (13) er meira notað en allar hlekkjarásir samanlagt (12); aðalhnappurinn „Senda boð“ hefur aldrei skráð deilingu. `ShareModal.jsx`: nýir atburðir `share_open`, `share_native_click`, `share_native_abort`, `share_<rás>_stuck` (síðan enn sýnileg 2 sek eftir smell á sms/messenger/mailto), `share_copy_fail`. Þegar ekkert opnast: skilaboð + hlekkurinn sýndur í reit + „Afrita“ áberandi. Þekkt: mailto á tölvu getur gefið falskt `stuck`. Fylgjast með: hlutfall stuck eftir tæki, og hvort native_click > native.

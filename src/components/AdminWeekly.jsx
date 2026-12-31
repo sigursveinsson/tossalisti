@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient.js'
 
 // Stjórnborð → „Vikur“ (24.12.2026): þróun viku fyrir viku. Gögn: RPC admin_weekly() (aðeins stjórnandi).
-// Virkur = skannaði/áframsendi kvittun, skráði útgjöld eða bætti vöru á lista. Prófunaraðgangar ekki taldir.
+// Virkur (frá 30.12.2026) = SKRÁÐUR notandi sem opnaði appið (user_days) eða gerði eitthvað (kvittun, vara á lista).
+// Nafnlausir gestir og prófunaraðgangar ekki taldir. Áður: aðeins aðgerðir, gestir með. Sjá skilgreiningar í TOSSALISTI-STADA.md.
 // Kjarnanotandi = virkur í ≥3 af síðustu 4 vikum. Vikur byrja á mánudegi; yfirstandandi vika er ekki búin.
 const num = (n) => (n == null ? '—' : Number(n).toLocaleString('is-IS'))
 const mkr = (n) => (Number(n) || 0) >= 1e6 ? (Number(n) / 1e6).toLocaleString('is-IS', { maximumFractionDigits: 1 }) + ' m' : Math.round((Number(n) || 0) / 1000).toLocaleString('is-IS') + ' þ'

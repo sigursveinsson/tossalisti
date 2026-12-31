@@ -2385,6 +2385,8 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 .invite-joined span{flex:1;}
 .invite-joined a{color:inherit;}
 .hnudge{margin:0 0 14px;}
+.share-ch.hot{background:#f5a623;border-color:#f5a623;color:#15315e;font-weight:700;}
+.share-link{width:100%;margin-top:8px;padding:10px 12px;border:1.5px solid #f3d58a;border-radius:10px;background:#fff8e6;font-size:14px;color:#15315e;}
 .pcard-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 .pcard-later{border:none;background:none;color:#7a5a12;font-size:14px;padding:10px 6px;margin-top:4px;}
 /* Leiðbeiningar: Tossalisti á heimaskjá (InstallGuide) */

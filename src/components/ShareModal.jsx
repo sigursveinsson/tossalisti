@@ -63,17 +63,33 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
   useEffect(() => { ensureLink() }, [list.id])
 
   const sent = (channel) => { try { landingEvent('share_' + channel, { once: false }) } catch {} }
+  useEffect(() => { sent('open') }, [])
+  // 30.12.2026: deiling brást hljóðlaust (t.d. Messenger/SMS í Facebook-glugganum á iPhone: 5 smellir í röð, endaði á tölvupósti).
+  // Nú er smellurinn sjálfur mældur og ef síðan er enn á skjánum eftir 2 sek (appið opnaðist ekki) fær notandinn leið áfram:
+  // hlekkinn sýnilegan og „Afrita“ áberandi. Atburðir: share_open, share_native_click/abort, share_<rás>_stuck, share_copy_fail.
+  const [stuck, setStuck] = useState(false)
+  const watchOpen = (channel) => {
+    setTimeout(() => {
+      try {
+        if (document.visibilityState === 'visible' && document.hasFocus()) { sent(channel + '_stuck'); setStuck(true); setStatus('Opnaðist ekkert? Afritaðu hlekkinn hér fyrir neðan og límdu hann í skilaboð.') }
+      } catch {}
+    }, 2000)
+  }
   const copyText = async (url) => {
     try { await navigator.clipboard.writeText(message + ' ' + url); setStatus('Skilaboð og hlekkur afrituð. Límdu þau í Messenger, Instagram, SMS eða hvar sem er.'); return true }
-    catch (e) { window.prompt('Afritaðu og sendu:', message + ' ' + url); return false }
+    catch (e) { sent('copy_fail'); setStuck(true); setStatus('Tókst ekki að afrita sjálfkrafa. Haltu fingri á hlekknum hér fyrir neðan og veldu „Afrita“.'); return false }
   }
   const shareNative = async () => {
     const url = link || await ensureLink()
     if (!url) return
+    sent('native_click')
     if (navigator.share) {
       try { await navigator.share({ title: 'Tossalisti', text: message, url }); sent('native') }
-      catch (e) { if (e && e.name !== 'AbortError') { await copyText(url); sent('native_fallback') } }
-    } else { await copyText(url); sent('copy') }
+      catch (e) {
+        if (e && e.name === 'AbortError') { sent('native_abort'); setStuck(true); setStatus('Hætt við. Þú getur líka afritað hlekkinn hér fyrir neðan.') }
+        else { await copyText(url); sent('native_fallback') }
+      }
+    } else { if (await copyText(url)) sent('copy') }
   }
   const copyLink = async () => {
     const url = link || await ensureLink()
@@ -111,9 +127,10 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
           <IconShare size={18} stroke={1.9} /> {link ? 'Senda boð' : 'Útbý hlekk…'}
         </button>
         {link && <div className="share-channels">
-          {channels.map(c => <a key={c.k} className="share-ch" href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noopener" onClick={() => sent(c.k)}>{c.label}</a>)}
-          <button className="share-ch" onClick={copyLink}><IconLink size={15} stroke={1.75} style={{ verticalAlign: -2 }} /> Afrita</button>
+          {channels.map(c => <a key={c.k} className="share-ch" href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noopener" onClick={() => { sent(c.k); if (!c.href.startsWith('http')) watchOpen(c.k) }}>{c.label}</a>)}
+          <button className={'share-ch' + (stuck ? ' hot' : '')} onClick={copyLink}><IconLink size={15} stroke={1.75} style={{ verticalAlign: -2 }} /> Afrita</button>
         </div>}
+        {stuck && link && <input className="share-link" readOnly value={link} onFocus={e => e.target.select()} onClick={e => e.target.select()} aria-label="Boðshlekkur" />}
         <p className="signin-note" style={{ marginTop: 8 }}>{household ? 'Sá sem opnar hlekkinn sér listann strax, án skráningar, og er spurður hvort hann vilji deila kvittunum sínum með heimilinu.' : 'Sá sem opnar hlekkinn sér listann strax og getur bætt við og hakað við, án skráningar.'}</p>
 
         <div className="modal-label">Eða bjóða með netfangi</div>
