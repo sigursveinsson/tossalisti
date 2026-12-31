@@ -69,7 +69,7 @@ import WalletView from './components/WalletView.jsx'
 import Inbox from './components/Inbox.jsx'
 import InstallGuide, { isStandalone, installPlatform } from './components/InstallGuide.jsx'
 import KronanConnect from './components/KronanConnect.jsx'
-import { shouldAutoGuest, landingEvent, startAppTracking, shouldEscape, noteEscaped, escapeTarget, androidIntentUrl } from './lib/landing.js'
+import { shouldAutoGuest, landingEvent, startAppTracking, shouldEscape, noteEscaped, escapeTarget, androidIntentUrl, inAppPlatform } from './lib/landing.js'
 import { pushSupported, enablePush } from './lib/push.js'
 import { receiptInsight } from './lib/receiptInsight.js'
 import { tkStamps } from './lib/tkStamps.js'
@@ -146,6 +146,38 @@ export default function App() {
     try { await navigator.clipboard.writeText(url); setEscCopied(true) } catch { window.prompt('Afritaðu hlekkinn og opnaðu hann í vafranum:', url) }
   }
   const escOpenChrome = () => { landingEvent('escape_click'); window.location.href = androidIntentUrl() }
+  // Skráði sig inni í Facebook/Instagram-vafranum (31.12.2026): 13 af 253 iPhone-gestum í desember skráðu sig þar og
+  // sátu eftir með aðgang í glugga þar sem deiling, heimaskjár og tilkynningar virka ekki. Strax eftir skráningu
+  // (þá tapast ekkert við að skipta) er bent á Safari/Chrome. Slóðin fær ?innskra=1 svo „Opna í ytri vafra“ lendi á innskráningu.
+  const [fbMove, setFbMove] = useState(null) // 'ios' | 'android' | null
+  const [fbMoveCopied, setFbMoveCopied] = useState(false)
+  const wasAnonRef = useRef(false)
+  const fbMoveUrl = () => { const u = new URL(window.location.origin + '/'); u.searchParams.set('innskra', '1'); u.searchParams.set('esc', '1'); return u }
+  useEffect(() => {
+    if (!session) return
+    if (isAnon) { wasAnonRef.current = true; return }
+    if (!wasAnonRef.current) return
+    wasAnonRef.current = false
+    const plat = inAppPlatform()
+    if (!plat) return
+    try { if (localStorage.getItem('tossa.fbMoveShown')) return; localStorage.setItem('tossa.fbMoveShown', '1') } catch {}
+    const t = setTimeout(() => {
+      try { window.history.replaceState(window.history.state, '', '/?innskra=1&esc=1' + window.location.hash) } catch {}
+      setFbMove(plat); landingEvent('fb_move_shown_' + plat)
+    }, 1500)
+    return () => clearTimeout(t)
+  }, [session?.user?.id, isAnon])
+  const fbMoveCopy = async () => {
+    landingEvent('fb_move_copy')
+    const url = fbMoveUrl().toString()
+    try { await navigator.clipboard.writeText(url); setFbMoveCopied(true) } catch { window.prompt('Afritaðu hlekkinn og opnaðu hann í vafranum:', url) }
+  }
+  const fbMoveChrome = () => {
+    landingEvent('fb_move_chrome')
+    const u = fbMoveUrl()
+    window.location.href = 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u.toString()) + ';end'
+  }
+  const fbMoveClose = () => { landingEvent('fb_move_later'); setFbMove(null) }
   const [autoGuest, setAutoGuest] = useState(() => shouldAutoGuest() ? 'pending' : null) // 'pending' | 'done' | 'failed' | null
   useEffect(() => {
     if (autoGuest !== 'pending' || !authReady) return
@@ -992,8 +1024,16 @@ export default function App() {
     if (!isStandalone() || !pushSupported()) return
     try { if (typeof Notification === 'undefined' || Notification.permission !== 'default') return } catch { return }
     try { if (Number(localStorage.getItem('tossa.pushCardOff') || 0) > Date.now()) return } catch { return }
+    // 31.12.2026: mest 3 birtingar á tæki. Spjaldið birtist áður við hverja opnun þar til svarað var (dæmi: 5 sinnum hjá einum notanda).
+    let shownN = 0
+    try { shownN = Number(localStorage.getItem('tossa.pushCardShown') || 0) } catch {}
+    if (shownN >= 3) return
     let off = false
-    store.getNotifSettings().then(v => { if (!off && !(v && v.push_enabled)) { setPushCard(true); landingEvent('push_card_shown') } }).catch(() => {})
+    store.getNotifSettings().then(v => {
+      if (off || (v && v.push_enabled)) return
+      try { localStorage.setItem('tossa.pushCardShown', String(shownN + 1)) } catch {}
+      setPushCard(true); landingEvent('push_card_shown')
+    }).catch(() => {})
     return () => { off = true }
   }, [session?.user?.id])
   const pushCardLater = () => { try { localStorage.setItem('tossa.pushCardOff', String(Date.now() + 14 * 864e5)) } catch {} ; landingEvent('push_card_later'); setPushCard(false) }
@@ -1675,6 +1715,27 @@ export default function App() {
         />
       )}
 
+      {fbMove && !showSaveAcct && (
+        <div className="sheet-bg center" onClick={fbMoveClose}>
+          <div className="modal" role="dialog" aria-label="Opnaðu Tossalista í vafranum" onClick={e => e.stopPropagation()}>
+            <h2>Opnaðu Tossalista í {fbMove === 'ios' ? 'Safari' : 'Chrome'}</h2>
+            <p style={{ margin: '4px 0 12px', lineHeight: 1.45 }}>
+              Aðgangurinn þinn er klár, en þú ert enn inni í Facebook-glugganum. Þar virkar ekki allt, til dæmis <b>deiling</b>, <b>heimaskjár</b> og <b>tilkynningar</b>. Skráðu þig inn þar með sama netfangi. Allt sem þú hefur gert fylgir aðganginum.
+            </p>
+            {fbMove === 'ios' ? (
+              <ol className="esc-steps" style={{ background: 'rgba(0,0,0,.04)' }}>
+                <li>Ýttu á <b>•••</b> efst í horninu</li>
+                <li>Veldu <b>„Opna í ytri vafra“</b></li>
+                <li>Skráðu þig inn með netfanginu þínu</li>
+              </ol>
+            ) : (
+              <button className="add-recipe-btn" onClick={fbMoveChrome}>Opna í Chrome</button>
+            )}
+            <button className="ghost-btn" onClick={fbMoveCopy}>{fbMoveCopied ? 'Hlekkur afritaður ✓ Límdu hann í ' + (fbMove === 'ios' ? 'Safari' : 'vafrann') : 'Afrita hlekk í staðinn'}</button>
+            <button className="lp-later" style={{ marginTop: 6 }} onClick={fbMoveClose}>Seinna</button>
+          </div>
+        </div>
+      )}
       {remindAsk && !houseAsk && (
         <div className="sheet-bg center" onClick={() => closeRemind('remind_later')}>
           <div className="modal" role="dialog" aria-label="Áminningar um skilafrest og ábyrgð" onClick={e => e.stopPropagation()}>

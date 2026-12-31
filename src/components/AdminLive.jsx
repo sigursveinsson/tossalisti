@@ -182,6 +182,21 @@ export default function AdminLive() {
         })}
       </div>
 
+      {/* 31.12.2026: kvittanir dagsins frá þeim sem eru ekki í listanum að ofan (nafnlausir gestir, stjórnandi),
+          svo „Í gegnum appið í dag“ stemmi við það sem sést. Gestur með kvittun er sá sem við eigum mest á hættu að missa. */}
+      {(data.others || []).length > 0 && (
+        <div className="live-card">
+          <div className="live-card-h"><b>Kvittanir frá óskráðum í dag</b><small>{(data.others || []).length}</small></div>
+          {(data.others || []).map(g => (
+            <div className="live-user" key={g.id + g.last_at}>
+              <span className="live-user-em">{g.anon ? 'Gestur ' + g.id : 'Stjórnandi'}{g.anon && <i className="live-badge new">ÓSKRÁÐUR</i>}</span>
+              <span className="live-user-what">{g.receipts + (g.receipts === 1 ? ' kvittun' : ' kvittanir') + (g.stores ? ' (' + g.stores + ')' : '') + ' · ' + kr(g.kr)}</span>
+              <span className="live-user-t">{ago(g.last_at)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="live-card">
         <div className="live-card-h"><b>Gestir í dag</b><small>ein lína á gest · nýjustu efst</small></div>
         {(data.feed || []).map(g => {

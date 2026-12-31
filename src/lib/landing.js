@@ -95,7 +95,11 @@ export function shouldAutoGuest() {
 }
 
 // Vafrar inni í öppum (Facebook, Instagram o.fl.) — Google bannar innskráningu þar („disallowed_useragent“).
+// Prófun (31.12.2026): sessionStorage 'tossa.fakeInApp' = 'ios' | 'android' hermir eftir Facebook-vafranum,
+// svo hægt sé að prufukeyra flæðið í venjulegum vafra áður en það fer í loftið.
+function fakeInApp() { try { const v = sessionStorage.getItem('tossa.fakeInApp'); return v === 'ios' || v === 'android' ? v : null } catch { return null } }
 export function isInAppBrowser() {
+  if (fakeInApp()) return true
   try { return /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|Snapchat|TikTok|; wv\)/i.test(navigator.userAgent || '') } catch { return false }
 }
 
@@ -104,6 +108,7 @@ export function isInAppBrowser() {
 // og staðfestingarhlekkir opnast í öðrum vafra. Því er gestinum vísað í Chrome/Safari strax við komu,
 // ÁÐUR en nokkuð er búið til (innskráningartóki fer aldrei í slóð). ?esc=1 merkir að flutningur tókst.
 export function inAppPlatform() {
+  if (fakeInApp()) return fakeInApp()
   if (!isInAppBrowser()) return null
   const ua = navigator.userAgent || ''
   if (/Android/i.test(ua)) return 'android'

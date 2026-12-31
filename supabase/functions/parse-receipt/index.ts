@@ -348,6 +348,23 @@ Deno.serve(async (req) => {
       }
       parsed.vat_total = Number.isFinite(Number(parsed.vat_total)) && Number(parsed.vat_total) > 0 ? R(Number(parsed.vat_total)) : null
       parsed.discount_total = Number.isFinite(Number(parsed.discount_total)) && Number(parsed.discount_total) > 0 ? R(Number(parsed.discount_total)) : 0
+      // Oftalinn afsláttur (31.12.2026): líkanið telur stundum afslátt sem þegar er í línuverðum (eða í „d“ á línum)
+      // aftur í discount_total, og þá bætist við röng lína „Afsláttur“ í appinu. Ef línuafslættirnir einir, eða
+      // enginn afsláttur, færa summuna NÆR samtölunni en discount_total gerir, þá ræður það. Aldrei fjær.
+      {
+        const its: any[] = parsed.items
+        const tot = Number(parsed.total)
+        const disc = parsed.discount_total
+        if (disc > 0 && its.length && Number.isFinite(tot) && tot > 0) {
+          const sum = its.reduce((s, i) => s + (Number(i.price) || 0), 0)
+          const ds = R(its.reduce((s, i) => s + (Number(i.discount) || 0), 0))
+          let best = disc
+          for (const cand of [ds, 0]) {
+            if (cand < best && Math.abs(sum - cand - tot) < Math.abs(sum - best - tot)) best = cand
+          }
+          if (best !== disc) { parsed.discount_fixed = disc; parsed.discount_total = best }
+        }
+      }
       return { matched, warranty }
     }
 
@@ -489,7 +506,7 @@ Deno.serve(async (req) => {
     console.log('parse-receipt ok model=' + model + ' imgs=' + imgs.length + ' ms=' + (Date.now() - t0) + ' retried=' + retried + ' verified=' + chk.ok +
       ' diff=' + chk.diff + ' vat_ratio=' + chk.vat_ratio + ' by_vat=' + JSON.stringify(chk.by_vat) + ' legible=' + chk.legible +
       ' scan=' + (parsed.scan_id ? 'saved' : 'none') + ' prods=' + prods.length + ' matched=' + stats.matched + ' warranty=' + stats.warranty + ' qtylines=' + qtyLines +
-      ' disc_total=' + parsed.discount_total + ' disc_lines=' + discLines +
+      ' disc_total=' + parsed.discount_total + (parsed.discount_fixed ? ' disc_fixed_from=' + parsed.discount_fixed : '') + ' disc_lines=' + discLines +
       (parsed.foreign ? ' foreign=' + parsed.currency + '/' + parsed.country + ' fx=' + (fx ? fx.rate : 'none') : '') +
       ' no=' + JSON.stringify(parsed.receipt_no) + ' vat=' + JSON.stringify(parsed.vat_total) + ' date_raw=' + JSON.stringify(parsed.date_raw) + ' model_date=' + JSON.stringify(parsed.model_date) + ' final=' + JSON.stringify(parsed.date))
     return json(parsed)

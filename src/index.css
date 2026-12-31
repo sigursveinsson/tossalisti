@@ -2780,6 +2780,10 @@ div.guest-bar button.hl{background:var(--cta);text-decoration:none;border-radius
 .aw-table th{font-size:12px;color:var(--muted);font-weight:600;}
 .aw-table tr.cur td{color:var(--muted);}
 .aw-note{font-size:12px;margin-top:10px;}
+.ap-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;}
+.ap-filters input[type=text],.ap-filters input:not([type]){flex:1 1 220px;min-width:0;}
+.ap-filters input:not([type=checkbox]),.ap-filters select{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;background:var(--surface);color:var(--navy);font-family:inherit;}
+.ap-k5{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--navy);white-space:nowrap;}
 
 /* Erlend kvittun: spurning um gjaldmiðil */
 .rc-fx{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:10px 0;background:var(--surface);}

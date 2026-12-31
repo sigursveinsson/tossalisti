@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { IconLink, IconShare, IconX, IconUserMinus, IconHome } from '@tabler/icons-react'
 import { store } from '../lib/store.js'
-import { landingEvent } from '../lib/landing.js'
+import { landingEvent, isInAppBrowser } from '../lib/landing.js'
 
 export default function ShareModal({ list, inviterName, myId, onInviteLink, onEmail, onLeave, onChanged, onClose }) {
   const isOwner = !list.owner || list.owner === myId
@@ -71,13 +71,13 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
   const watchOpen = (channel) => {
     setTimeout(() => {
       try {
-        if (document.visibilityState === 'visible' && document.hasFocus()) { sent(channel + '_stuck'); setStuck(true); setStatus('Opnaðist ekkert? Afritaðu hlekkinn hér fyrir neðan og límdu hann í skilaboð.') }
+        if (document.visibilityState === 'visible' && document.hasFocus()) { sent(channel + '_stuck'); setStuck(true); setStatus(isInAppBrowser() ? 'Þetta opnast ekki inni í Facebook-glugganum. Ýttu á gula hnappinn „Afrita“ og límdu hlekkinn í skilaboð. Allt virkar ef þú opnar Tossalista í Safari eða Chrome (••• efst → „Opna í ytri vafra“).' : 'Opnaðist ekkert? Ýttu á gula hnappinn „Afrita“ og límdu hlekkinn í skilaboð.') }
       } catch {}
     }, 2000)
   }
   const copyText = async (url) => {
     try { await navigator.clipboard.writeText(message + ' ' + url); setStatus('Skilaboð og hlekkur afrituð. Límdu þau í Messenger, Instagram, SMS eða hvar sem er.'); return true }
-    catch (e) { sent('copy_fail'); setStuck(true); setStatus('Tókst ekki að afrita sjálfkrafa. Haltu fingri á hlekknum hér fyrir neðan og veldu „Afrita“.'); return false }
+    catch (e) { sent('copy_fail'); setStuck(true); setStatus('Tókst ekki að afrita sjálfkrafa. Haltu fingri á hlekknum í gula reitnum og veldu „Afrita“.'); return false }
   }
   const shareNative = async () => {
     const url = link || await ensureLink()
@@ -86,7 +86,7 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
     if (navigator.share) {
       try { await navigator.share({ title: 'Tossalisti', text: message, url }); sent('native') }
       catch (e) {
-        if (e && e.name === 'AbortError') { sent('native_abort'); setStuck(true); setStatus('Hætt við. Þú getur líka afritað hlekkinn hér fyrir neðan.') }
+        if (e && e.name === 'AbortError') { sent('native_abort'); setStuck(true); setStatus('Hætt við. Þú getur líka ýtt á „Afrita“ og límt hlekkinn í skilaboð.') }
         else { await copyText(url); sent('native_fallback') }
       }
     } else { if (await copyText(url)) sent('copy') }
@@ -130,6 +130,7 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
           {channels.map(c => <a key={c.k} className="share-ch" href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noopener" onClick={() => { sent(c.k); if (!c.href.startsWith('http')) watchOpen(c.k) }}>{c.label}</a>)}
           <button className={'share-ch' + (stuck ? ' hot' : '')} onClick={copyLink}><IconLink size={15} stroke={1.75} style={{ verticalAlign: -2 }} /> Afrita</button>
         </div>}
+        {stuck && status && <p className="signin-note" style={{ marginTop: 8, color: '#7a5a12', fontWeight: 600 }}>{status}</p>}
         {stuck && link && <input className="share-link" readOnly value={link} onFocus={e => e.target.select()} onClick={e => e.target.select()} aria-label="Boðshlekkur" />}
         <p className="signin-note" style={{ marginTop: 8 }}>{household ? 'Sá sem opnar hlekkinn sér listann strax, án skráningar, og er spurður hvort hann vilji deila kvittunum sínum með heimilinu.' : 'Sá sem opnar hlekkinn sér listann strax og getur bætt við og hakað við, án skráningar.'}</p>
 
@@ -138,7 +139,7 @@ export default function ShareModal({ list, inviterName, myId, onInviteLink, onEm
           <input value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') inviteEmail() }} placeholder="netfang@daemi.is" type="email" />
           <button onClick={inviteEmail} disabled={busy}>{busy ? 'Sendi…' : 'Senda boð'}</button>
         </div>
-        {status && <p className="signin-note" style={{ marginTop: 8 }}>{status}</p>}
+        {status && !stuck && <p className="signin-note" style={{ marginTop: 8 }}>{status}</p>}
 
         {others.length > 0 && <>
           <div className="modal-label">Á listanum</div>

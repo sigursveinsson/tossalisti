@@ -24,6 +24,14 @@ try {
     const rest = q.toString()
     window.history.replaceState(window.history.state, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash)
   }
+  // ?innskra=1 (31.12.2026): notandi skráði sig inni í Facebook-vafranum og opnar nú í Safari/Chrome.
+  // Þar er hann óinnskráður: sýna innskráningu strax í stað lendingarsíðu eða nýs gestaaðgangs.
+  if (q.has('innskra')) {
+    if (!Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) localStorage.setItem('tossa.known', '1')
+    q.delete('innskra')
+    const rest = q.toString()
+    window.history.replaceState(window.history.state, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash)
+  }
   // ?heimili=1 (hlekkur í vikuyfirliti): boðsglugginn fyrir heimilið opnast um leið og notandinn er kominn inn
   if (q.has('heimili')) {
     localStorage.setItem('tossa.openHouse', '1')
